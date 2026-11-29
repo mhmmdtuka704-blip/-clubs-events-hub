@@ -3,7 +3,7 @@ import Icon from '../components/Icon.jsx';
 
 export function NotFound({ entity = 'page' }) {
   return (
-    <div className="container page-shell">
+    <div className="campus-container page-shell">
       <div className="empty-state status-page">
         <p className="eyebrow">NOT FOUND</p>
         <h1>That {entity} isn’t here.</h1>

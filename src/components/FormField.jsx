@@ -2,8 +2,10 @@ export default function FormField({ label, name, error, hint, as: Tag = 'input',
   const description =
     [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(' ') || undefined;
   return (
-    <div className="form-field">
-      <label htmlFor={name}>{label}</label>
+    <div className="form-field mb-5 flex flex-col gap-2">
+      <label className="text-xs font-semibold" htmlFor={name}>
+        {label}
+      </label>
       <Tag
         id={name}
         name={name}
@@ -26,5 +28,6 @@ export default function FormField({ label, name, error, hint, as: Tag = 'input',
 }
 
 export function focusInvalid(form) {
+  // React must render the validation attributes before we look for the first invalid field.
   requestAnimationFrame(() => form?.querySelector('[aria-invalid="true"]')?.focus());
 }

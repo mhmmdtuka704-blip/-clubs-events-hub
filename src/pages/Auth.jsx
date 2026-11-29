@@ -48,10 +48,10 @@ function AuthForm({ register }) {
     navigate(returnTo, { replace: true });
   }
   return (
-    <div className="container auth-shell grid gap-10 lg:grid-cols-2">
-      <section className="auth-story">
+    <div className="campus-container grid items-start gap-10 pt-[30px] pb-[45px] md:pt-[60px] md:pb-[75px] lg:grid-cols-2">
+      <section className="auth-story md:pt-6 md:pr-5">
         <p className="eyebrow">MORE THAN A CAMPUS CALENDAR</p>
-        <h1>
+        <h1 className="text-[36px] md:text-[clamp(36px,4vw,52px)]">
           {register ? (
             <>
               Find your people.
@@ -70,20 +70,22 @@ function AuthForm({ register }) {
           Discover a new interest, join a conversation and make room for experiences beyond the
           classroom.
         </p>
-        <div className="auth-story-art" aria-hidden="true">
+        <div className="auth-story-art hidden md:block" aria-hidden="true">
           <span className="story-orbit orbit-one" />
           <span className="story-orbit orbit-two" />
           <span className="story-orbit orbit-three" />
           <span className="story-center">c.</span>
           <span className="story-label">A COMMUNITY TO COME BACK TO</span>
         </div>
-        <Link className="text-link" to="/events">
+        <Link className="text-link mt-[18px] md:mt-0" to="/events">
           Explore events first <Icon name="arrow" size={17} />
         </Link>
       </section>
-      <section className="auth-card" aria-labelledby="auth-title">
+      <section className="auth-card px-5 py-[25px] md:p-[35px]" aria-labelledby="auth-title">
         <p className="eyebrow">{register ? 'JOIN THE COMMUNITY' : 'WELCOME BACK'}</p>
-        <h2 id="auth-title">{register ? 'Create your account' : 'Log in to your campus'}</h2>
+        <h2 id="auth-title" className="text-[26px] md:text-[28px]">
+          {register ? 'Create your account' : 'Log in to your campus'}
+        </h2>
         <p className="auth-subtitle">
           {register
             ? 'A few details, and you’re ready to explore.'

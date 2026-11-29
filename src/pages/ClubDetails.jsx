@@ -16,26 +16,31 @@ export default function ClubDetails() {
     (event) => !eventHasStarted(event, now),
   );
   return (
-    <div className="container page-shell">
+    <div className="campus-container page-shell">
       <Link className="text-link breadcrumb" to="/#clubs">
         <Icon name="back" size={16} />
         Discover clubs
       </Link>
-      <section className={`club-cover art-${categoryKey(club.category)}`}>
+      <section
+        className={`relative h-[170px] overflow-hidden rounded-[13px] p-[23px] md:h-[210px] md:p-[27px] art-${categoryKey(club.category)}`}
+      >
         <span className="club-cover-pattern" aria-hidden="true" />
         <span className="eyebrow">STUDENT LED. OPEN TO YOU.</span>
-        <span className="club-cover-letter" aria-hidden="true">
+        <span
+          className="club-cover-letter right-[35px] text-[125px] md:right-[60px] md:text-[160px]"
+          aria-hidden="true"
+        >
           {club.initials}
         </span>
       </section>
-      <div className="club-profile">
+      <div className="club-profile px-2 md:px-7">
         <span className={`club-avatar club-avatar-large art-${categoryKey(club.category)}`}>
           {club.initials}
         </span>
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
             <p className="eyebrow">{club.category}</p>
-            <h1>{club.name}</h1>
+            <h1 className="text-[32px] md:text-[40px]">{club.name}</h1>
             <p>{club.tagline}</p>
           </div>
           <Link className="button button-outline" to={`/events?club=${club.id}`}>
@@ -48,7 +53,7 @@ export default function ClubDetails() {
           <h2>A little about us</h2>
           <p>{club.description}</p>
         </section>
-        <div className="club-facts">
+        <div className="club-facts text-[11px] md:text-xs [&_p_span]:max-md:[overflow-wrap:anywhere]">
           <p>
             <Icon name="users" />
             <strong>{club.members}</strong> community members

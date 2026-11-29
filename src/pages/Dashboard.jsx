@@ -32,6 +32,7 @@ export default function Dashboard() {
       result.ok ? 'success' : 'error',
     );
   }
+  // Keep focus and the selected tab in sync when navigating the tab list by keyboard.
   function tabKey(event) {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
@@ -47,11 +48,11 @@ export default function Dashboard() {
     document.getElementById(`tab-${next}`)?.focus();
   }
   return (
-    <div className="container page-shell dashboard-shell">
-      <div className="dashboard-heading">
+    <div className="campus-container page-shell dashboard-shell">
+      <div className="dashboard-heading mt-2 mb-[30px] flex flex-col items-start justify-between gap-5 md:flex-row md:items-center md:gap-[25px]">
         <div>
           <p className="eyebrow">YOUR CAMPUS, YOUR PLANS</p>
-          <h1>
+          <h1 className="text-[37px] md:text-[44px]">
             Hello, <span className="serif-word">{currentUser.name.split(' ')[0]}.</span>
           </h1>
           <p>Here’s what’s on your campus calendar.</p>
@@ -62,27 +63,33 @@ export default function Dashboard() {
         </Link>
       </div>
       <div className="dashboard-stats grid gap-4 sm:grid-cols-3">
-        <div>
+        <div className="dashboard-stat">
           <Icon name="calendar" />
-          <strong>{upcoming.length}</strong>
-          <span>Upcoming RSVPs</span>
+          <strong className="dashboard-stat-value md:text-[34px]">{upcoming.length}</strong>
+          <span className="dashboard-stat-label">Upcoming RSVPs</span>
         </div>
-        <div>
+        <div className="dashboard-stat">
           <Icon name="users" />
-          <strong>{created.length}</strong>
-          <span>Events you’re hosting</span>
+          <strong className="dashboard-stat-value md:text-[34px]">{created.length}</strong>
+          <span className="dashboard-stat-label">Events you’re hosting</span>
         </div>
-        <div>
+        <div className="dashboard-stat">
           <Icon name="clock" />
-          <strong className="next-date">
+          <strong className="dashboard-stat-value md:text-[27px]">
             {upcoming[0]
               ? displayDate(upcoming[0].date, { month: 'short', day: 'numeric' })
               : 'Make a plan'}
           </strong>
-          <span>{upcoming[0] ? 'Your next campus event' : 'Explore something new'}</span>
+          <span className="dashboard-stat-label">
+            {upcoming[0] ? 'Your next campus event' : 'Explore something new'}
+          </span>
         </div>
       </div>
-      <div className="dashboard-tabs" role="tablist" aria-label="Your events">
+      <div
+        className="dashboard-tabs mt-[29px] flex gap-[30px] md:mt-[37px]"
+        role="tablist"
+        aria-label="Your events"
+      >
         <button
           id="tab-rsvps"
           role="tab"
@@ -113,19 +120,22 @@ export default function Dashboard() {
               const club = clubs.find((club) => club.id === event.clubId);
               const rsvpCount = rsvps.filter((rsvp) => rsvp.eventId === event.id).length;
               return (
-                <article className="dashboard-event" key={event.id}>
+                <article
+                  className="dashboard-event flex flex-wrap items-start gap-[15px] p-[15px] md:flex-nowrap md:items-center md:gap-6 md:p-[17px]"
+                  key={event.id}
+                >
                   <Link
-                    className="dashboard-art"
+                    className="dashboard-art block w-[90px] shrink-0 overflow-hidden rounded-[7px] md:w-[170px]"
                     to={`/events/${event.id}`}
                     aria-label={`View ${event.title}`}
                   >
-                    <EventArtwork event={event} />
+                    <EventArtwork event={event} className="h-[100px] md:h-[132px]" />
                   </Link>
-                  <div className="dashboard-event-info">
+                  <div className="dashboard-event-info min-w-0 flex-1">
                     <span className={`category-pill art-${categoryKey(event.category)}`}>
                       {club.name}
                     </span>
-                    <h2>
+                    <h2 className="text-base leading-[1.4] md:text-[18px] md:leading-normal">
                       <Link to={`/events/${event.id}`}>{event.title}</Link>
                     </h2>
                     <p>
@@ -150,7 +160,7 @@ export default function Dashboard() {
                       <small className="muted">This event has started.</small>
                     )}
                   </div>
-                  <div className="dashboard-row-actions">
+                  <div className="dashboard-row-actions flex w-full shrink-0 items-center justify-end gap-[18px] border-t border-(--line) pt-3 md:w-auto md:flex-col md:gap-[13px] md:border-0 md:px-2.5 md:pt-0">
                     <Link className="button button-outline button-small" to={`/events/${event.id}`}>
                       View event
                     </Link>

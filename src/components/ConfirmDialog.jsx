@@ -12,6 +12,7 @@ export default function ConfirmDialog({
   const ref = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
+  // The native modal keeps keyboard focus inside the dialog and restores it after closing.
   useEffect(() => {
     if (open && !ref.current.open) ref.current.showModal();
     else if (!open && ref.current.open) ref.current.close();
@@ -19,7 +20,7 @@ export default function ConfirmDialog({
   return (
     <dialog
       ref={ref}
-      className="confirm-dialog"
+      className="confirm-dialog p-7 md:p-[35px]"
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
       onCancel={(event) => {
@@ -39,7 +40,7 @@ export default function ConfirmDialog({
       </span>
       <h2 id={titleId}>{title}</h2>
       <p id={descriptionId}>{description}</p>
-      <div className="dialog-actions">
+      <div className="dialog-actions mt-[27px] flex justify-end gap-2.5">
         <button className="button button-outline" onClick={onClose} autoFocus>
           Keep event
         </button>

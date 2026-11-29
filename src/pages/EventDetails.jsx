@@ -49,19 +49,19 @@ export default function EventDetails() {
     )
     .slice(0, 3);
   return (
-    <div className="container page-shell">
+    <div className="campus-container page-shell">
       <Link className="text-link breadcrumb" to="/events">
         <Icon name="back" size={16} />
         All events
       </Link>
       <div className="detail-layout grid gap-8 lg:grid-cols-[1.65fr_1fr]">
         <div>
-          <EventArtwork event={event} large />
+          <EventArtwork event={event} className="h-[260px] rounded-xl md:h-[350px]" />
           <div className="detail-title">
             <span className={`category-pill art-${categoryKey(event.category)}`}>
               {event.category}
             </span>
-            <h1>{event.title}</h1>
+            <h1 className="text-[35px] md:text-[clamp(32px,3.7vw,45px)]">{event.title}</h1>
             <p>{event.summary}</p>
           </div>
           <section className="prose-section">
@@ -80,7 +80,7 @@ export default function EventDetails() {
           </section>
           <section className="host-section">
             <p className="eyebrow">BROUGHT TO YOU BY</p>
-            <Link className="club-tile" to={`/clubs/${club.id}`}>
+            <Link className="club-tile club-tile-layout" to={`/clubs/${club.id}`}>
               <span className={`club-avatar art-${categoryKey(club.category)}`}>
                 {club.initials}
               </span>
@@ -92,7 +92,7 @@ export default function EventDetails() {
             </Link>
           </section>
         </div>
-        <aside className="event-booking">
+        <aside className="event-booking self-start md:sticky md:top-[25px]">
           <p className="eyebrow">THE DETAILS</p>
           <h2>{started ? 'A campus moment.' : 'We’ll see you there.'}</h2>
           <dl>

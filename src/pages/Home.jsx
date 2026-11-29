@@ -16,17 +16,17 @@ export default function Home() {
   const featuredClub = clubs.find((c) => c.id === featured?.clubId);
   return (
     <>
-      <section className="container hero grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
+      <section className="campus-container hero grid items-center gap-10 pt-[38px] pb-[55px] md:pt-[72px] md:pb-[84px] lg:grid-cols-[1.1fr_1fr]">
         <div>
           <p className="eyebrow">
             <span className="status-dot" /> A LITTLE MORE CAMPUS LIFE
           </p>
-          <h1>
+          <h1 className="my-4 text-[clamp(37px,9.5vw,58px)] tracking-[-1.8px] md:my-[22px] md:text-[clamp(40px,4.7vw,62px)] md:tracking-[-2px] wide:tracking-[-2.8px]">
             Good company.
             <br />
             Great <span className="serif-word">experiences.</span>
           </h1>
-          <p className="hero-copy">
+          <p className="hero-copy text-sm md:text-[15px]">
             Discover events, explore your interests and meet the people who make campus feel like
             your place.
           </p>
@@ -51,7 +51,7 @@ export default function Home() {
               Explore <Icon name="arrow" size={17} />
             </button>
           </form>
-          <div className="hero-proof">
+          <div className="hero-proof mt-5 flex items-center gap-[13px] md:mt-[27px]">
             <div className="avatar-stack" aria-hidden="true">
               <span>MT</span>
               <span>Z</span>
@@ -65,7 +65,7 @@ export default function Home() {
         </div>
         {featured && (
           <Link
-            className="hero-feature"
+            className="hero-feature mx-1 md:mx-0 md:rotate-[1.2deg]"
             to={`/events/${featured.id}`}
             aria-label={`Featured event: ${featured.title}`}
           >
@@ -75,7 +75,7 @@ export default function Home() {
                 <Icon name="arrow" />
               </span>
             </div>
-            <EventArtwork event={featured} large />
+            <EventArtwork event={featured} className="h-[220px] wide:h-[225px]" />
             <div className="hero-feature-bottom">
               <div>
                 <p>{featuredClub.name}</p>
@@ -86,17 +86,21 @@ export default function Home() {
                 {displayDate(featured.date, { month: 'short' })}
               </span>
             </div>
-            <div className="floating-note">
+            <div className="floating-note right-[5px] md:-right-[11px]">
               <span className="note-star">✳</span> Something new starts here.
             </div>
           </Link>
         )}
       </section>
-      <section className="category-strip">
-        <div className="container flex flex-wrap items-center gap-x-7 gap-y-3">
-          <span className="eyebrow">MAKE TIME FOR</span>
+      <section className="category-strip py-[17px] md:py-5">
+        <div className="campus-container flex flex-wrap items-center gap-x-[22px] gap-y-[15px] md:justify-between md:gap-x-7 md:gap-y-3">
+          <span className="eyebrow w-full md:w-auto">MAKE TIME FOR</span>
           {['Technology', 'Arts & Culture', 'Outdoors', 'Music', 'Community'].map((category) => (
-            <Link key={category} to={`/events?category=${encodeURIComponent(category)}`}>
+            <Link
+              className="inline-flex items-center gap-[9px] text-[10px] md:text-xs"
+              key={category}
+              to={`/events?category=${encodeURIComponent(category)}`}
+            >
               <span className={`category-dot art-${categoryKey(category)}`} />
               {category}
               <Icon name="arrow" size={14} />
@@ -104,7 +108,7 @@ export default function Home() {
           ))}
         </div>
       </section>
-      <section className="container section-block">
+      <section className="campus-container section-block">
         <div className="section-heading">
           <div>
             <p className="eyebrow">YOUR NEXT PLAN</p>
@@ -112,7 +116,7 @@ export default function Home() {
               Happening this week<span className="count-badge">{weekEvents.length}</span>
             </h2>
           </div>
-          <Link className="text-link" to="/events?period=week">
+          <Link className="text-link weekly-link" to="/events?period=week">
             See this week <Icon name="arrow" size={17} />
           </Link>
         </div>
@@ -137,17 +141,17 @@ export default function Home() {
           </div>
         )}
       </section>
-      <section id="clubs" className="container section-block clubs-section">
+      <section id="clubs" className="campus-container section-block clubs-section">
         <div className="section-heading">
           <div>
             <p className="eyebrow">FIND YOUR COMMUNITY</p>
             <h2>There’s a club for that.</h2>
           </div>
-          <span className="muted">Different interests. Shared experiences.</span>
+          <span className="muted hidden md:inline">Different interests. Shared experiences.</span>
         </div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {clubs.map((club) => (
-            <Link to={`/clubs/${club.id}`} className="club-tile" key={club.id}>
+            <Link to={`/clubs/${club.id}`} className="club-tile club-tile-layout" key={club.id}>
               <span className={`club-avatar art-${categoryKey(club.category)}`}>
                 {club.initials}
               </span>
@@ -160,10 +164,10 @@ export default function Home() {
           ))}
         </div>
       </section>
-      <section className="container community-banner">
+      <section className="campus-container community-banner mb-[35px] flex flex-col items-start justify-between gap-[25px] p-7 md:mb-[65px] md:flex-row md:items-center md:p-10">
         <div>
           <p className="eyebrow">A SPACE FOR YOU</p>
-          <h2>
+          <h2 className="text-[31px] md:text-[34px]">
             The next connection
             <br />
             could be a click away.

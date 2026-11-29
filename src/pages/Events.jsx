@@ -18,7 +18,7 @@ export default function Events() {
   };
   const hasFilters = ['q', 'club', 'category', 'period', 'date'].some((key) => params.get(key));
   return (
-    <div className="container page-shell">
+    <div className="campus-container page-shell">
       <div className="page-intro">
         <p className="eyebrow">THE CAMPUS CALENDAR</p>
         <h1>
@@ -26,7 +26,7 @@ export default function Events() {
         </h1>
         <p>Workshops, conversations and a few good reasons to get out there.</p>
       </div>
-      <div className="filter-panel">
+      <div className="filter-panel p-[17px] md:p-[22px]">
         <div className="filter-search">
           <Icon name="search" />
           <label className="sr-only" htmlFor="event-search">
