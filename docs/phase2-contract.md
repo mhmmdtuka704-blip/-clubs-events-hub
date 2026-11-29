@@ -110,6 +110,20 @@ Store only bcrypt hashes and enforce bcrypt's 72-byte input limit. Put the user 
 
 A club uses `id`, `ownerId`, `name`, `category`, `initials`, `members`, `tagline`, `description`, `contact`, and `founded`. An RSVP response uses `id` and `eventId` for the viewer's own record. On RSVP conflicts, return a code the event view can distinguish, such as `EVENT_FULL`, `EVENT_STARTED`, or `ALREADY_RSVPED`. Cancellation can return `204` if the viewer has already cancelled. Public endpoints never disclose other users' RSVP records.
 
+#### Create a club and load the optional demo profiles
+
+Any registered user can create a club. In `/api/docs/`, register or log in under Accounts, copy the returned token into **Authorize**, then execute `POST /clubs` with the example profile. Use a contact email intended for public display. A successful request returns `201` with the full club, its generated text ID and your user ID as `ownerId`. Use the returned club ID for event links. The owner can send a subset of profile fields with `PATCH /clubs/{id}`.
+
+After migrating a development database, register a demo owner and copy its `user.id`. From the repository root, replace `DEMO_OWNER_ID` in this command with that ID:
+
+```sh
+node --env-file=server/.env server/seeds/load-clubs.js DEMO_OWNER_ID
+```
+
+The optional seed inserts the six Phase 1 profiles. Re-running it preserves existing IDs, owners and edits. Stable IDs are `tech-collective`, `creative-studio`, `trail-society`, `founders-circle`, `sound-society` and `campus-kind`. Normal API creates receive database-generated IDs.
+
+Zeid's events migration must declare `events.club_id text NOT NULL REFERENCES clubs (id) ON DELETE RESTRICT`. Deleting a club with **any** referencing event, including a past event, returns `409 CLUB_HAS_EVENTS`. Remove or reassign those events before retrying. Club ownership also restricts account deletion through `clubs.owner_id REFERENCES users (id) ON DELETE RESTRICT`.
+
 ### Zeid — events
 
 | Method and path         | Request and result                                                       | Access  |
