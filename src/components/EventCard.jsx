@@ -2,12 +2,13 @@ import { Link } from 'react-router';
 import { categoryKey, displayDate, displayTime } from '../lib/events.js';
 import Icon from './Icon.jsx';
 
-export function EventArtwork({ event, large = false }) {
+export function EventArtwork({ event, className = 'h-[205px] md:h-[190px]' }) {
   const key = categoryKey(event.category);
   return (
-    <div className={`event-art art-${key} ${large ? 'art-large' : ''}`}>
+    <div className={`event-art relative overflow-hidden art-${key} ${className}`}>
       <span className="art-category">{event.category}</span>
       <svg
+        className="size-full"
         viewBox="0 0 400 240"
         role="img"
         aria-label={`${event.category} event illustration`}
@@ -83,10 +84,10 @@ export default function EventCard({ event, club }) {
           <span className={`mini-avatar art-${categoryKey(club.category)}`}>{club.initials}</span>
           {club.name}
         </Link>
-        <h3>
+        <h3 className="md:min-h-[49px]">
           <Link to={`/events/${event.id}`}>{event.title}</Link>
         </h3>
-        <p className="card-summary">{event.summary}</p>
+        <p className="card-summary md:min-h-9">{event.summary}</p>
         <div className="card-meta">
           <span>
             <Icon name="clock" size={15} />

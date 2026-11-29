@@ -14,7 +14,7 @@ export default function EventForm() {
   if (eventId && !event) return <NotFound entity="event" />;
   if (event && event.creatorId !== currentUser.id)
     return (
-      <div className="container page-shell">
+      <div className="campus-container page-shell">
         <div className="empty-state">
           <h1>This event belongs to another creator.</h1>
           <p>You can view the event or create one of your own.</p>
@@ -76,7 +76,7 @@ function EventEditor({ event }) {
     navigate(`/events/${result.value.id}`);
   }
   return (
-    <div className="container page-shell editor-shell">
+    <div className="campus-container page-shell editor-shell">
       <Link className="text-link breadcrumb" to="/dashboard">
         <Icon name="back" size={16} />
         My hub
@@ -99,7 +99,12 @@ function EventEditor({ event }) {
         </p>
       </div>
       <div className="editor-layout grid gap-7 lg:grid-cols-[1fr_280px]">
-        <form className="editor-card" ref={formRef} onSubmit={submit} noValidate>
+        <form
+          className="editor-card px-[18px] py-[22px] md:p-[30px]"
+          ref={formRef}
+          onSubmit={submit}
+          noValidate
+        >
           {error && (
             <div className="form-alert" role="alert">
               {error}
@@ -227,7 +232,7 @@ function EventEditor({ event }) {
             </button>
           </div>
         </form>
-        <aside className="editor-guide">
+        <aside className="editor-guide self-start md:sticky md:top-[25px]">
           <span className="guide-icon">
             <Icon name="calendar" size={25} />
           </span>
