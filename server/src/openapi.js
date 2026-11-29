@@ -1,3 +1,5 @@
+import { authPaths, authSchemas } from './openapi/auth.js';
+
 const health = {
   get: {
     summary: 'Check whether the API can reach PostgreSQL',
@@ -33,12 +35,13 @@ export const openApi = {
     description: 'CSC443 Phase 2 API for campus clubs, events, accounts and RSVPs.',
   },
   servers: [{ url: '/api' }],
-  paths: { '/health': health },
+  paths: { '/health': health, ...authPaths },
   components: {
     securitySchemes: {
       bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
     },
     schemas: {
+      ...authSchemas,
       ApiError: {
         type: 'object',
         required: ['error'],

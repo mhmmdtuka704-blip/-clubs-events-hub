@@ -1,8 +1,13 @@
 import { Router } from 'express';
+import { createAuthMiddleware } from './auth/middleware.js';
+import { createAccountRouter } from './auth/routes.js';
 import { HttpError } from './errors.js';
 
-export function createApiRouter({ pool }) {
+export function createApiRouter({ pool, config }) {
   const router = Router();
+  // Shared by every feature router that needs to know who is calling. Pass it along as
+  // `auth`, for example: router.use('/events', createEventsRouter({ pool, config, auth })).
+  const auth = createAuthMiddleware({ pool, config });
   router.get('/health', async (_req, res) => {
     try {
       await pool.query('SELECT 1');
@@ -11,6 +16,7 @@ export function createApiRouter({ pool }) {
     }
     res.json({ status: 'ok' });
   });
+  router.use(createAccountRouter({ pool, config, auth }));
 
   return router;
 }
