@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { createAuthMiddleware } from './auth/middleware.js';
 import { createAccountRouter } from './auth/routes.js';
+import { createClubsRouter } from './clubs/routes.js';
 import { HttpError } from './errors.js';
 
 export function createApiRouter({ pool, config }) {
@@ -17,6 +18,7 @@ export function createApiRouter({ pool, config }) {
     res.json({ status: 'ok' });
   });
   router.use(createAccountRouter({ pool, config, auth }));
+  router.use('/clubs', createClubsRouter({ pool, auth }));
 
   return router;
 }
