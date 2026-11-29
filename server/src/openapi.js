@@ -1,5 +1,6 @@
 import { authPaths, authSchemas } from './openapi/auth.js';
 import { clubPaths, clubSchemas } from './openapi/clubs.js';
+import { eventPaths, eventSchemas } from './openapi/events.js';
 
 const health = {
   get: {
@@ -36,7 +37,7 @@ export const openApi = {
     description: 'CSC443 Phase 2 API for campus clubs, events, accounts and RSVPs.',
   },
   servers: [{ url: '/api' }],
-  paths: { '/health': health, ...authPaths, ...clubPaths },
+  paths: { '/health': health, ...authPaths, ...clubPaths, ...eventPaths },
   components: {
     securitySchemes: {
       bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
@@ -44,6 +45,7 @@ export const openApi = {
     schemas: {
       ...authSchemas,
       ...clubSchemas,
+      ...eventSchemas,
       ApiError: {
         type: 'object',
         required: ['error'],

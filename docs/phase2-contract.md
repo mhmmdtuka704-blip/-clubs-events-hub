@@ -137,6 +137,18 @@ Zeid's events migration must declare `events.club_id text NOT NULL REFERENCES cl
 
 Event inputs use `title`, `summary`, `description`, `clubId`, `category`, `location`, `date`, `time`, `capacity`, and a `bring` array of strings. The client splits the optional notes textarea into that array. Event responses add `id`, `creatorId`, `startsAt`, `rsvpCount`, `viewerHasRsvp`, and `viewerCanManage`. Optional viewer state on public routes is false for guests. The count becomes authoritative when the RSVP migration and integration land.
 
+#### Seed demo events and coordinate RSVP row locking
+
+After migrating the database and loading the six demo clubs with `server/seeds/load-clubs.js`, pass one or two registered user IDs (for example Alex and Maya) to load the nine Phase 1 demo events:
+
+```sh
+node --env-file=server/.env server/seeds/load-events.js DEMO_OWNER_ID SECOND_DEMO_USER_ID
+```
+
+Re-running the seed keeps existing slugs (`web-workshop`, `film-evening`, `sunset-walk`, `pitch-night`, `open-mic`, `community-day`, `design-lab`, `ai-discussion`, and `weekend-hike`), creators, and edits intact. Dates are anchored relative to today in `APP_TIME_ZONE`.
+
+`server/src/events/store.js` exports `withLockedEvent(pool, eventId, work)` and `countEventRsvps(db, eventId)`. Both `PATCH /events/:id` and `POST /events/:id/rsvps` lock the target `events` row with `SELECT ... FOR UPDATE` inside a transaction before checking `startsAt`, `capacity`, and current RSVPs, preventing concurrent overbooking or shrinking `capacity` below confirmed seats (`409 CAPACITY_BELOW_RSVPS`). `004_rsvps.sql` must declare `event_id text NOT NULL REFERENCES events (id) ON DELETE CASCADE` so `DELETE /events/:id` removes dependent RSVPs automatically; `GET /events` and `GET /events/:id` read `rsvpCount` and `viewerHasRsvp` from `rsvps` as soon as that table exists without exposing other users' RSVP rows.
+
 ## Release
 
 Mohammad Touka integrates the session, event form, and dashboard. The Phase 2 release replaces the mock data paths after all feature PRs merge into `phase2`. Verify live health and Swagger, test a two-account journey with real persistence, then record the frontend and backend URLs, final screenshots, team contributions, and technical challenges in the repository README.
