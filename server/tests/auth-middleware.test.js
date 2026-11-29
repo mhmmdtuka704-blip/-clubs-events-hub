@@ -58,6 +58,7 @@ test('a signed token carries the subject, issuer, audience and a 12-hour expiry'
   const token = await signToken(alice.id, config);
   const [header, payload] = token
     .split('.')
+    .slice(0, 2)
     .map((part) => JSON.parse(Buffer.from(part, 'base64url')));
   assert.equal(header.alg, 'HS256');
   assert.equal(payload.sub, alice.id);
