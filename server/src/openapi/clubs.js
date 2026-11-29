@@ -6,7 +6,9 @@ const response = (description, schema) => ({ description, content: json(schema) 
 const error = (description) => response(description, ref('ApiError'));
 const body = (schema) => ({ required: true, content: json(ref(schema)) });
 const protectedRoute = { tags: ['Clubs'], security: [{ bearerAuth: [] }] };
-const unauthenticated = error('UNAUTHENTICATED or INVALID_TOKEN. A valid bearer token is required.');
+const unauthenticated = error(
+  'UNAUTHENTICATED or INVALID_TOKEN. A valid bearer token is required.',
+);
 const forbidden = error('NOT_CLUB_OWNER. Only the owner may modify this club.');
 const missing = error('CLUB_NOT_FOUND. No club has this ID.');
 const inputErrors = {
@@ -105,7 +107,9 @@ export const clubPaths = {
         401: unauthenticated,
         403: forbidden,
         404: missing,
-        409: error('CLUB_HAS_EVENTS. Remove or reassign all referencing events, including past ones.'),
+        409: error(
+          'CLUB_HAS_EVENTS. Remove or reassign all referencing events, including past ones.',
+        ),
       },
     },
   },

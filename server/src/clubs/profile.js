@@ -29,7 +29,12 @@ export function validateProfile(body, { partial = false } = {}) {
       profile[key] = value;
     } else {
       const trimmed = typeof value === 'string' ? value.trim() : '';
-      if (!trimmed || !trimmed.isWellFormed() || trimmed.includes('\0') || [...trimmed].length > rule.maxLength)
+      if (
+        !trimmed ||
+        !trimmed.isWellFormed() ||
+        trimmed.includes('\0') ||
+        [...trimmed].length > rule.maxLength
+      )
         fields[key] = `Enter text up to ${rule.maxLength} characters.`;
       else if (key === 'contact' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed))
         fields.contact = 'Enter a public contact email address.';

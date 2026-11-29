@@ -3,7 +3,7 @@ import { createPool } from '../src/db.js';
 import { seedClubs } from './clubs.js';
 
 const ownerId = process.argv[2];
-if (!ownerId) throw new Error('Pass the registered demo owner's user ID.');
+if (!ownerId) throw new Error('Pass the user ID of the registered demo owner.');
 const pool = createPool(readDatabaseUrl());
 try {
   const { rowCount } = await seedClubs(pool, ownerId);

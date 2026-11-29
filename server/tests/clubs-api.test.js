@@ -98,49 +98,66 @@ test(
           const denied = await call(method, url, { token: other.token, body });
           assert.equal(denied.status, 403);
           assert.equal(denied.data.error.code, 'NOT_CLUB_OWNER');
-          assert.equal((await call(method, '/clubs/missing', { token: owner.token, body })).status, 404);
+          assert.equal(
+            (await call(method, '/clubs/missing', { token: owner.token, body })).status,
+            404,
+          );
         }
       }
-      const ownership = await call('PATCH', path, { token: owner.token, body: { ownerId: other.user.id } });
+      const ownership = await call('PATCH', path, {
+        token: owner.token,
+        body: { ownerId: other.user.id },
+      });
       assert.equal(ownership.status, 400);
       assert.deepEqual((await call('GET', path)).data, club);
       const update = await call('PATCH', path, { token: owner.token, body: { members: 0 } });
       assert.deepEqual(update, { status: 200, data: { ...club, members: 0 } });
     });
 
-    await t.test('foreign keys protect the account and reject deleting a referenced club', async () => {
-      const account = await call('DELETE', '/users/me', {
-        token: owner.token,
-        body: { password: owner.password },
-      });
-      assert.equal(account.status, 409);
-      assert.equal(account.data.error.code, 'ACCOUNT_HAS_DEPENDENCIES');
-      // Exercise Zeid’s FK contract without requiring the future events migration.
-      await pool.query('CREATE TABLE fixture_club_events (club_id text REFERENCES clubs (id) ON DELETE RESTRICT)');
-      await pool.query('INSERT INTO fixture_club_events (club_id) VALUES ($1)', [id]);
-      const conflict = await call('DELETE', path, { token: owner.token });
-      assert.equal(conflict.status, 409);
-      assert.equal(conflict.data.error.code, 'CLUB_HAS_EVENTS');
-      assert.equal((await call('GET', path)).status, 200);
-      await pool.query('DELETE FROM fixture_club_events WHERE club_id = $1', [id]);
-      assert.deepEqual(await call('DELETE', path, { token: owner.token }), { status: 204, data: null });
-      assert.equal((await call('GET', path)).status, 404);
-    });
-
-    await t.test('the optional seed keeps deep links, ownership and subsequent profile edits', async () => {
-      assert.equal((await seedClubs(pool, owner.user.id)).rowCount, 6);
-      for (const profile of clubs) {
-        assert.deepEqual((await call('GET', '/clubs/' + profile.id)).data, {
-          ...profile,
-          ownerId: owner.user.id,
+    await t.test(
+      'foreign keys protect the account and reject deleting a referenced club',
+      async () => {
+        const account = await call('DELETE', '/users/me', {
+          token: owner.token,
+          body: { password: owner.password },
         });
-      }
-      const seedPath = '/clubs/' + seedId;
-      await call('PATCH', seedPath, { token: owner.token, body: { members: 1 } });
-      assert.equal((await seedClubs(pool, other.user.id)).rowCount, 0);
-      const saved = (await call('GET', seedPath)).data;
-      assert.equal(saved.members, 1);
-      assert.equal(saved.ownerId, owner.user.id);
-    });
+        assert.equal(account.status, 409);
+        assert.equal(account.data.error.code, 'ACCOUNT_HAS_DEPENDENCIES');
+        // Exercise Zeid’s FK contract without requiring the future events migration.
+        await pool.query(
+          'CREATE TABLE fixture_club_events (club_id text REFERENCES clubs (id) ON DELETE RESTRICT)',
+        );
+        await pool.query('INSERT INTO fixture_club_events (club_id) VALUES ($1)', [id]);
+        const conflict = await call('DELETE', path, { token: owner.token });
+        assert.equal(conflict.status, 409);
+        assert.equal(conflict.data.error.code, 'CLUB_HAS_EVENTS');
+        assert.equal((await call('GET', path)).status, 200);
+        await pool.query('DELETE FROM fixture_club_events WHERE club_id = $1', [id]);
+        assert.deepEqual(await call('DELETE', path, { token: owner.token }), {
+          status: 204,
+          data: null,
+        });
+        assert.equal((await call('GET', path)).status, 404);
+      },
+    );
+
+    await t.test(
+      'the optional seed keeps deep links, ownership and subsequent profile edits',
+      async () => {
+        assert.equal((await seedClubs(pool, owner.user.id)).rowCount, 6);
+        for (const profile of clubs) {
+          assert.deepEqual((await call('GET', '/clubs/' + profile.id)).data, {
+            ...profile,
+            ownerId: owner.user.id,
+          });
+        }
+        const seedPath = '/clubs/' + seedId;
+        await call('PATCH', seedPath, { token: owner.token, body: { members: 1 } });
+        assert.equal((await seedClubs(pool, other.user.id)).rowCount, 0);
+        const saved = (await call('GET', seedPath)).data;
+        assert.equal(saved.members, 1);
+        assert.equal(saved.ownerId, owner.user.id);
+      },
+    );
   },
 );

@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { HttpError } from '../errors.js';
 import { validateProfile } from './profile.js';
 
-const columns = 'id, owner_id AS "ownerId", name, category, initials, members, tagline, description, contact, founded';
+const columns =
+  'id, owner_id AS "ownerId", name, category, initials, members, tagline, description, contact, founded';
 const notFound = () => new HttpError(404, 'CLUB_NOT_FOUND', 'Club not found.');
 
 async function explainMiss(pool, id) {
@@ -21,7 +22,9 @@ export function createClubsRouter({ pool, auth }) {
   });
 
   router.get('/:id', async (req, res) => {
-    const { rows } = await pool.query(`SELECT ${columns} FROM clubs WHERE id = $1`, [req.params.id]);
+    const { rows } = await pool.query(`SELECT ${columns} FROM clubs WHERE id = $1`, [
+      req.params.id,
+    ]);
     if (!rows.length) throw notFound();
     res.json(rows[0]);
   });
@@ -71,7 +74,7 @@ export function createClubsRouter({ pool, auth }) {
     } catch (error) {
       // PostgreSQL arbitrates concurrent event creation and club deletion through the FK.
       if (error.code === '23503') {
-        throw new HttpError(409, 'CLUB_HAS_EVENTS', 'Remove or reassign the club's events first.');
+        throw new HttpError(409, 'CLUB_HAS_EVENTS', 'Remove or reassign all events for this club.');
       }
       throw error;
     }
