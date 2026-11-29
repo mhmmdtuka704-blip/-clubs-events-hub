@@ -6,9 +6,13 @@
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "dev:api": "pnpm --filter @campus/api dev",
+    "start:api": "pnpm --filter @campus/api start",
+    "db:migrate": "pnpm --filter @campus/api db:migrate",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test tests/*.test.js",
+    "test:api": "pnpm --filter @campus/api test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

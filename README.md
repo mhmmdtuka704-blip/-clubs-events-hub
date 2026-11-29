@@ -33,6 +33,10 @@ The production build is in `dist/`. GitHub Actions runs the format check, tests,
 
 ## What you can do
 
+The Phase 2 backend foundation runs separately from the Phase 1 demo. The
+[Phase 2 setup and API contract](docs/phase2-contract.md) covers PostgreSQL,
+local startup, Swagger, tests, and the interfaces for the feature branches.
+
 | View              | Route                                  | Features                                                                                        |
 | ----------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Homepage          | `/`                                    | See this week's events and browse clubs.                                                        |
