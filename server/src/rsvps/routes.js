@@ -30,7 +30,9 @@ export function createRsvpRouter({ pool, config, auth }) {
     try {
       const saved = await withLockedEvent(pool, eventId, async (db, event) => {
         if (!event) throw eventNotFound();
-        const { rows: [seats] } = await db.query(
+        const {
+          rows: [seats],
+        } = await db.query(
           'SELECT count(*)::int AS booked, bool_or(user_id = $2) AS joined FROM rsvps WHERE event_id = $1',
           [eventId, userId],
         );

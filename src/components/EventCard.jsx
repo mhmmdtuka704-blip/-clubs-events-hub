@@ -80,10 +80,12 @@ export default function EventCard({ event, club }) {
         </span>
       </Link>
       <div className="card-body">
-        <Link to={`/clubs/${club.id}`} className="club-byline">
-          <span className={`mini-avatar art-${categoryKey(club.category)}`}>{club.initials}</span>
-          {club.name}
-        </Link>
+        {club && (
+          <Link to={`/clubs/${club.id}`} className="club-byline">
+            <span className={`mini-avatar art-${categoryKey(club.category)}`}>{club.initials}</span>
+            {club.name}
+          </Link>
+        )}
         <h3 className="md:min-h-[49px]">
           <Link to={`/events/${event.id}`}>{event.title}</Link>
         </h3>
