@@ -1,59 +1,196 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useApp } from '../context/AppContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import {
+  cancelEventRsvp,
+  deleteEventRecord,
+  fetchEventDetailView,
+  isAbortError,
+  joinEventRsvp,
+  readPublicResource,
+} from '../lib/eventApi.js';
 import { categoryKey, displayDate, displayTime } from '../lib/events.js';
-import EventCard, { EventArtwork } from '../components/EventCard.jsx';
-import Icon from '../components/Icon.jsx';
-import { NotFound } from './StatusPages.jsx';
 import { eventHasStarted } from '../lib/model.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import EventCard, { EventArtwork } from '../components/EventCard.jsx';
+import EventViewStatus from '../components/EventViewStatus.jsx';
+import Icon from '../components/Icon.jsx';
+import { NotFound } from './StatusPages.jsx';
 
-export default function EventDetails() {
+/**
+ * Campus Event Details view (`/events/:eventId`).
+ *
+ * Reads the authoritative event record (`rsvpCount`, `viewerHasRsvp`, `viewerCanManage`,
+ * `startsAt`), host club profile, and related events from PostgreSQL. Connects RSVP join
+ * and cancellation to Bleik's endpoints and restricts management controls to the creator.
+ */
+export default function EventDetails({ onEventDeleted }) {
   const { eventId } = useParams();
-  const { events, clubs, currentUser, rsvps, execute, notify } = useApp();
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const { user, request, status: authStatus, token } = useAuth();
+  const { notify } = useApp();
   const navigate = useNavigate();
-  const event = events.find((e) => e.id === eventId);
-  if (!event) return <NotFound entity="event" />;
-  const club = clubs.find((c) => c.id === event.clubId);
-  const attendeeCount = rsvps.filter((rsvp) => rsvp.eventId === event.id).length;
-  const hasRsvp = rsvps.some(
-    (rsvp) => rsvp.eventId === event.id && rsvp.userId === currentUser?.id,
-  );
-  const isOwner = currentUser?.id === event.creatorId;
-  const started = eventHasStarted(event);
-  const full = attendeeCount >= event.capacity;
-  function changeRsvp() {
-    const result = execute({ type: hasRsvp ? 'CANCEL_RSVP' : 'RSVP', eventId: event.id });
-    notify(
-      result.ok
-        ? hasRsvp
-          ? 'Your RSVP has been cancelled.'
-          : 'You’re on the list. See you there!'
-        : result.error,
-      result.ok ? 'success' : 'error',
-    );
-  }
-  function remove() {
-    const result = execute({ type: 'DELETE_EVENT', eventId: event.id });
+
+  const [state, setState] = useState(null);
+  const [revision, setRevision] = useState(0);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [rsvpPending, setRsvpPending] = useState(false);
+  const [deletePending, setDeletePending] = useState(false);
+  const [actionError, setActionError] = useState('');
+
+  // Reset per-event transient UI flags whenever the route parameter changes.
+  useEffect(() => {
     setConfirmingDelete(false);
-    notify(
-      result.ok ? 'The event and its RSVPs have been removed.' : result.error,
-      result.ok ? 'success' : 'error',
-    );
-    if (result.ok) navigate('/dashboard');
+    setActionError('');
+  }, [eventId]);
+
+  // Load the event, host club, and related recommendations; abort if superseded.
+  useEffect(() => {
+    if (authStatus === 'loading') return undefined;
+
+    const controller = new AbortController();
+    fetchEventDetailView(eventId, { request, signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setState({ eventId, data, error: null });
+        }
+      })
+      .catch((error) => {
+        if (isAbortError(error, controller.signal)) return;
+        setState((previous) => ({
+          eventId,
+          data: error?.status === 404 ? null : previous?.eventId === eventId ? previous.data : null,
+          error,
+        }));
+      });
+
+    return () => controller.abort();
+  }, [authStatus, eventId, request, revision, token]);
+
+  // Keep seat counts and viewer RSVP state fresh when returning focus to the tab.
+  useEffect(() => {
+    const onFocus = () => setRevision((value) => value + 1);
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, []);
+
+  const current = state?.eventId === eventId ? state : null;
+  const eventTitle = current?.data?.event?.title;
+
+  useEffect(() => {
+    if (eventTitle) document.title = `${eventTitle} | Campus`;
+  }, [eventTitle]);
+
+  const clubsById = useMemo(
+    () => new Map((current?.data?.clubs ?? []).map((item) => [item.id, item])),
+    [current?.data?.clubs],
+  );
+
+  if (current?.error?.code === 'EVENT_NOT_FOUND' || current?.error?.status === 404) {
+    return <NotFound entity="event" />;
   }
-  const related = events
-    .filter(
-      (e) => e.id !== event.id && (e.clubId === event.clubId || e.category === event.category),
-    )
-    .slice(0, 3);
+
+  const reload = () => setRevision((value) => value + 1);
+
+  if (!current?.data) {
+    return (
+      <EventViewStatus
+        error={current?.error}
+        onRetry={reload}
+        loadingLabel="Loading event details…"
+        errorTitle="Event details could not be loaded"
+      />
+    );
+  }
+
+  const { event, club, related } = current.data;
+  const attendeeCount = event.rsvpCount;
+  const hasRsvp = Boolean(user && event.viewerHasRsvp);
+  const canManage = Boolean(user && event.viewerCanManage);
+  const started = event.startsAt
+    ? Date.parse(event.startsAt) <= Date.now()
+    : eventHasStarted(event);
+  const full = attendeeCount >= event.capacity;
+
+  // Refresh the authoritative event record from `/api/events/:id` after RSVP writes or conflicts.
+  async function refreshEventRecord() {
+    try {
+      const latest = await readPublicResource(`/events/${encodeURIComponent(event.id)}`, {
+        request,
+      });
+      setState((previous) =>
+        previous?.eventId === eventId && previous.data
+          ? { ...previous, data: { ...previous.data, event: latest }, error: null }
+          : previous,
+      );
+    } catch (refreshError) {
+      if (refreshError?.status === 404) {
+        setState({ eventId, data: null, error: refreshError });
+      }
+    }
+  }
+
+  async function changeRsvp() {
+    if (rsvpPending || deletePending) return;
+    const cancelling = hasRsvp;
+    setRsvpPending(true);
+    setActionError('');
+
+    try {
+      if (cancelling) await cancelEventRsvp(request, event.id);
+      else await joinEventRsvp(request, event.id);
+
+      await refreshEventRecord();
+      notify(
+        cancelling ? 'Your RSVP has been cancelled.' : 'You’re on the list. See you there!',
+        'success',
+      );
+    } catch (problem) {
+      if (problem?.status === 404 || problem?.code === 'EVENT_NOT_FOUND') {
+        setState({ eventId, data: null, error: problem });
+        return;
+      }
+      if (problem?.status === 409) {
+        await refreshEventRecord();
+      }
+      const message =
+        problem?.status === 401
+          ? 'Your session has ended. Please log in to RSVP.'
+          : problem?.message || 'Could not update your RSVP right now.';
+      setActionError(message);
+      notify(message, 'error');
+    } finally {
+      setRsvpPending(false);
+    }
+  }
+
+  async function removeEvent() {
+    if (deletePending) return;
+    setConfirmingDelete(false);
+    setDeletePending(true);
+    setActionError('');
+
+    try {
+      await deleteEventRecord(request, event.id);
+      onEventDeleted?.(event.id);
+      notify('The event and its RSVPs have been removed.', 'success');
+      navigate('/dashboard');
+    } catch (problem) {
+      const message = problem?.message || 'Could not delete this event right now.';
+      setActionError(message);
+      notify(message, 'error');
+    } finally {
+      setDeletePending(false);
+    }
+  }
+
   return (
     <div className="campus-container page-shell">
       <Link className="text-link breadcrumb" to="/events">
         <Icon name="back" size={16} />
         All events
       </Link>
+
       <div className="detail-layout grid gap-8 lg:grid-cols-[1.65fr_1fr]">
         <div>
           <EventArtwork event={event} className="h-[260px] rounded-xl md:h-[350px]" />
@@ -64,6 +201,7 @@ export default function EventDetails() {
             <h1 className="text-[35px] md:text-[clamp(32px,3.7vw,45px)]">{event.title}</h1>
             <p>{event.summary}</p>
           </div>
+
           <section className="prose-section">
             <h2>About this event</h2>
             <p>{event.description}</p>
@@ -78,20 +216,24 @@ export default function EventDetails() {
               </details>
             )}
           </section>
-          <section className="host-section">
-            <p className="eyebrow">BROUGHT TO YOU BY</p>
-            <Link className="club-tile club-tile-layout" to={`/clubs/${club.id}`}>
-              <span className={`club-avatar art-${categoryKey(club.category)}`}>
-                {club.initials}
-              </span>
-              <div>
-                <h3>{club.name}</h3>
-                <p>{club.tagline}</p>
-              </div>
-              <Icon name="arrow" />
-            </Link>
-          </section>
+
+          {club && (
+            <section className="host-section">
+              <p className="eyebrow">BROUGHT TO YOU BY</p>
+              <Link className="club-tile club-tile-layout" to={`/clubs/${club.id}`}>
+                <span className={`club-avatar art-${categoryKey(club.category)}`}>
+                  {club.initials}
+                </span>
+                <div>
+                  <h3>{club.name}</h3>
+                  <p>{club.tagline}</p>
+                </div>
+                <Icon name="arrow" />
+              </Link>
+            </section>
+          )}
         </div>
+
         <aside className="event-booking self-start md:sticky md:top-[25px]">
           <p className="eyebrow">THE DETAILS</p>
           <h2>{started ? 'A campus moment.' : 'We’ll see you there.'}</h2>
@@ -119,30 +261,52 @@ export default function EventDetails() {
               </dd>
             </div>
           </dl>
+
           <div className="booking-price">
             <strong>Free</strong>
             <span>Open to campus students</span>
           </div>
+
+          {actionError && (
+            <p
+              className="mb-3 rounded-lg border border-(--line) bg-(--soft) px-3.5 py-2.5 text-xs leading-relaxed text-(--ink)"
+              role="alert"
+            >
+              {actionError}
+            </p>
+          )}
+
           {hasRsvp ? (
             <>
               <p className="rsvp-confirmed">
                 <Icon name="check" size={18} />
                 You’re going to this event
               </p>
-              <button className="button button-outline w-full" onClick={changeRsvp}>
-                Cancel RSVP
+              <button
+                className="button button-outline w-full"
+                type="button"
+                disabled={rsvpPending}
+                onClick={changeRsvp}
+              >
+                {rsvpPending ? 'Cancelling RSVP…' : 'Cancel RSVP'}
               </button>
               <Link className="text-link booking-hub" to="/dashboard">
                 View in My hub <Icon name="arrow" size={16} />
               </Link>
             </>
           ) : started || full ? (
-            <button className="button w-full" disabled>
+            <button className="button w-full" type="button" disabled>
               {started ? 'This event has started' : 'All places are filled'}
             </button>
-          ) : currentUser ? (
-            <button className="button w-full" onClick={changeRsvp}>
-              RSVP to this event <Icon name="arrow" size={18} />
+          ) : user ? (
+            <button
+              className="button w-full"
+              type="button"
+              disabled={rsvpPending}
+              onClick={changeRsvp}
+            >
+              {rsvpPending ? 'Saving RSVP…' : 'RSVP to this event'}
+              {!rsvpPending && <Icon name="arrow" size={18} />}
             </button>
           ) : (
             <Link
@@ -152,34 +316,45 @@ export default function EventDetails() {
               Log in to RSVP <Icon name="arrow" size={18} />
             </Link>
           )}
+
           <p className="booking-note">
             {started
               ? 'Explore the calendar for more upcoming events.'
               : hasRsvp
                 ? 'Plans changed? You can cancel your RSVP above.'
-                : `${Math.max(0, event.capacity - attendeeCount)} places available. Join the conversation.`}
+                : full
+                  ? 'Check back later in case a spot opens up.'
+                  : `${Math.max(0, event.capacity - attendeeCount)} ${event.capacity - attendeeCount === 1 ? 'place' : 'places'} available. Join the conversation.`}
           </p>
-          {isOwner && (
+
+          {canManage && (
             <div className="owner-actions">
               <p className="eyebrow">YOU’RE HOSTING THIS EVENT</p>
               <Link className="button button-outline w-full" to={`/events/${event.id}/edit`}>
                 Edit event
               </Link>
-              <button className="text-link danger-text" onClick={() => setConfirmingDelete(true)}>
-                Delete event
+              <button
+                className="text-link danger-text"
+                type="button"
+                disabled={deletePending}
+                onClick={() => setConfirmingDelete(true)}
+              >
+                {deletePending ? 'Deleting event…' : 'Delete event'}
               </button>
             </div>
           )}
         </aside>
       </div>
+
       <ConfirmDialog
         open={confirmingDelete}
         title="Delete this event?"
-        description={`“${event.title}” and all its RSVPs will be removed. This cannot be undone in this session.`}
+        description={`“${event.title}” and all its RSVPs will be permanently removed.`}
         confirmLabel="Delete event"
-        onConfirm={remove}
+        onConfirm={removeEvent}
         onClose={() => setConfirmingDelete(false)}
       />
+
       {related.length > 0 && (
         <section className="section-block">
           <div className="section-heading">
@@ -189,8 +364,8 @@ export default function EventDetails() {
             </div>
           </div>
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {related.map((e) => (
-              <EventCard key={e.id} event={e} club={clubs.find((c) => c.id === e.clubId)} />
+            {related.map((item) => (
+              <EventCard key={item.id} event={item} club={clubsById.get(item.clubId)} />
             ))}
           </div>
         </section>
