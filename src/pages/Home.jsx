@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { categoryKey, displayDate } from '../lib/events.js';
 import { useClubView } from '../lib/useClubView.js';
 import ClubManagement from '../components/ClubManagement.jsx';
@@ -10,7 +10,15 @@ import Icon from '../components/Icon.jsx';
 export default function Home() {
   const { data, error, reload } = useClubView();
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const [query, setQuery] = useState('');
+  const ready = Boolean(data);
+  useEffect(() => {
+    if (!ready) return;
+    document.title = 'Good company. Great experiences. | Campus';
+    // The shared layout may have followed the anchor before the API supplied the section.
+    if (hash === '#clubs') document.getElementById('clubs')?.scrollIntoView();
+  }, [ready, hash]);
   if (!data) return <ClubViewStatus error={error} reload={reload} />;
   const { clubs, events, weekly: weekEvents } = data;
   const now = Date.now();

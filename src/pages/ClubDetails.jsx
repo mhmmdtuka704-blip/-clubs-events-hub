@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link, useParams } from 'react-router';
 import { categoryKey } from '../lib/events.js';
 import { useClubView } from '../lib/useClubView.js';
@@ -10,6 +11,10 @@ import { NotFound } from './StatusPages.jsx';
 export default function ClubDetails() {
   const { clubId } = useParams();
   const { data, error, reload } = useClubView(clubId);
+  const name = data?.club.name;
+  useEffect(() => {
+    if (name) document.title = name + ' | Campus';
+  }, [name]);
   if (error?.code === 'CLUB_NOT_FOUND') return <NotFound entity="club" />;
   if (!data) return <ClubViewStatus error={error} reload={reload} />;
   const { club, events } = data;
