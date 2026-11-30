@@ -45,10 +45,10 @@ local startup, Swagger, tests, and the interfaces for the feature branches.
 | Club Details      | `/clubs/:clubId`                       | See the club profile and its events.                                                            |
 | Create/Edit Event | `/events/new`, `/events/:eventId/edit` | Create an event or edit one you own. The form checks required fields, date, time, and capacity. |
 | My Events & RSVPs | `/dashboard`                           | See your RSVPs and events. Cancel RSVPs or manage your own events.                              |
-| Login             | `/login`                               | Sign in with a demo or newly registered account.                                                |
-| Register          | `/register`                            | Create a mock account with email and password validation.                                       |
+| Login             | `/login`                               | Sign in with a registered account.                                                              |
+| Register          | `/register`                            | Create an account. The API checks the name, email, and password.                                |
 
-Start on **Log in** and pick Alex or Maya. Both use the demo password `Campus2026!`. They have different events and RSVPs. Try creating an event, finding it in the calendar, and editing or deleting it from **My hub**.
+Accounts now use the Phase 2 API, so start the API and database first (see the setup guide above), then use **Register** to create an account. The demo accounts no longer exist. Events, clubs, and RSVPs are still the Phase 1 demo data until their pages move to the API. Try creating an event, finding it in the calendar, and editing or deleting it from **My hub**.
 
 The navigation works across all pages. It has a menu on smaller screens and a light/dark switch. Forms have labels and show errors beside the relevant fields. You can use the keyboard to open event notes, switch dashboard tabs, and close the delete dialog.
 

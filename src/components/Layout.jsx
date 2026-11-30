@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useApp } from '../context/AppContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import Icon from './Icon.jsx';
 
 export default function Layout() {
-  const { theme, toggleTheme, currentUser, execute, notify, notice, dismissNotice } = useApp();
+  const { theme, toggleTheme, currentUser, notify, notice, dismissNotice } = useApp();
+  const { logout: endSession } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -30,7 +32,7 @@ export default function Layout() {
     return () => window.removeEventListener('keydown', close);
   }, [menuOpen]);
   const logout = () => {
-    execute({ type: 'LOGOUT' });
+    endSession();
     setMenuOpen(false);
     notify('You have been logged out.');
     navigate('/');

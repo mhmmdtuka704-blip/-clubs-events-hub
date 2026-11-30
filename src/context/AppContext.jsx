@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { clubs } from '../data/seed.js';
-import { AppError, applyCommand, createInitialState, publicUser } from '../lib/model.js';
+import { useAuth } from './AuthContext.jsx';
+import { AppError, applyCommand, createInitialState } from '../lib/model.js';
 
 const AppContext = createContext(null);
 
@@ -13,6 +14,7 @@ function initialTheme() {
 }
 
 export function AppProvider({ children }) {
+  const { user } = useAuth();
   const [state, setState] = useState(createInitialState);
   const stateRef = useRef(state);
   const [theme, setTheme] = useState(initialTheme);
@@ -47,7 +49,34 @@ export function AppProvider({ children }) {
       /* Optional preference storage. */
     }
   }, [theme]);
-  const currentUser = publicUser(state.users.find((user) => user.id === state.currentUserId));
+  // Sign-in now comes from the real API (AuthProvider). Events, clubs and RSVPs are still the
+  // Phase 1 mock until their API pages replace them, and the mock commands read the current
+  // user from this state, so the real user is mirrored into it. Remove this effect together
+  // with the last mock command that needs it.
+  useEffect(() => {
+    const current = stateRef.current;
+    if (!user) {
+      if (current.currentUserId === null) return;
+      stateRef.current = { ...current, currentUserId: null };
+    } else {
+      const mirrored = current.users.find((candidate) => candidate.id === user.id);
+      if (
+        current.currentUserId === user.id &&
+        mirrored?.name === user.name &&
+        mirrored?.email === user.email
+      )
+        return;
+      // The mirrored record has no password, so it can never match a mock login.
+      const others = current.users.filter((candidate) => candidate.id !== user.id);
+      stateRef.current = {
+        ...current,
+        users: [...others, { id: user.id, name: user.name, email: user.email, password: '' }],
+        currentUserId: user.id,
+      };
+    }
+    setState(stateRef.current);
+  }, [user]);
+  const currentUser = user;
   return (
     <AppContext.Provider
       value={{
