@@ -48,7 +48,7 @@ local startup, Swagger, tests, and the interfaces for the feature branches.
 | Login             | `/login`                               | Sign in with a registered account.                                                              |
 | Register          | `/register`                            | Create an account. The API checks the name, email, and password.                                |
 
-Accounts now use the Phase 2 API, so start the API and database first (see the setup guide above), then use **Register** to create an account. The demo accounts no longer exist. Events, clubs, and RSVPs are still the Phase 1 demo data until their pages move to the API. Try creating an event, finding it in the calendar, and editing or deleting it from **My hub**.
+Start the API and migrate the database before opening Home or Club Details. Register or log in, select **Create a club** on Home, fill in its public profile, and save. Refresh the club page to see the saved profile. Owners can edit their clubs and delete clubs without linked events.
 
 The navigation works across all pages. It has a menu on smaller screens and a light/dark switch. Forms have labels and show errors beside the relevant fields. You can use the keyboard to open event notes, switch dashboard tabs, and close the delete dialog.
 
@@ -61,9 +61,7 @@ The navigation works across all pages. It has a menu on smaller screens and a li
 | Users  | Name, email, and demo login details                    |
 | RSVPs  | The link between a user and an event                   |
 
-The demo starts with six clubs, nine events, two users, and two RSVPs. Event dates are set relative to the day you open the app.
-
-React state keeps the pages in sync. Creating or editing an event updates the calendar, club page, and dashboard. Deleting an event also clears its RSVPs. New accounts, events, RSVPs, and sign-in state reset on refresh. The app keeps the theme setting in local storage. Use a sample password if you register.
+Home and Club Details read PostgreSQL-backed clubs and events. Empty databases show empty lists. The setup guide explains how to seed six clubs and nine campus events for a registered owner. Bookings use the authenticated RSVP endpoints in Swagger. The Event List, Event Details, Event Form, and dashboard still use their Phase 1 event data until their integration PRs land.
 
 The frontend uses React, React Router, Tailwind CSS, and Vite. Reusable cards, fields, and layout components receive data through props. The tests cover rules such as ownership, duplicate RSVPs, capacity, and validation.
 

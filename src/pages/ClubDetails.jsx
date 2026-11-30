@@ -1,22 +1,28 @@
+import { useEffect } from 'react';
 import { Link, useParams } from 'react-router';
-import { useApp } from '../context/AppContext.jsx';
-import { categoryKey, filterEvents } from '../lib/events.js';
-import { eventHasStarted } from '../lib/model.js';
+import { categoryKey } from '../lib/events.js';
+import { useClubView } from '../lib/useClubView.js';
+import ClubManagement from '../components/ClubManagement.jsx';
+import ClubViewStatus from '../components/ClubViewStatus.jsx';
 import EventCard from '../components/EventCard.jsx';
 import Icon from '../components/Icon.jsx';
 import { NotFound } from './StatusPages.jsx';
 
 export default function ClubDetails() {
   const { clubId } = useParams();
-  const { events, clubs } = useApp();
-  const club = clubs.find((c) => c.id === clubId);
-  if (!club) return <NotFound entity="club" />;
-  const now = new Date();
-  const clubEvents = filterEvents(events, { club: club.id }).filter(
-    (event) => !eventHasStarted(event, now),
-  );
+  const { data, error, reload } = useClubView(clubId);
+  const name = data?.club.name;
+  useEffect(() => {
+    if (name) document.title = name + ' | Campus';
+  }, [name]);
+  if (error?.code === 'CLUB_NOT_FOUND') return <NotFound entity="club" />;
+  if (!data) return <ClubViewStatus error={error} reload={reload} />;
+  const { club, events } = data;
+  const now = Date.now();
+  const clubEvents = events.filter((event) => Date.parse(event.startsAt) > now);
   return (
     <div className="campus-container page-shell">
+      {error && <ClubViewStatus error={error} reload={reload} />}
       <Link className="text-link breadcrumb" to="/#clubs">
         <Icon name="back" size={16} />
         Discover clubs
@@ -66,9 +72,9 @@ export default function ClubDetails() {
             <Icon name="mail" />
             <span>{club.contact}</span>
           </p>
-          <small>Sample club information for the Phase 1 frontend.</small>
         </div>
       </div>
+      <ClubManagement key={club.id} club={club} onUpdated={reload} />
       <section className="section-block">
         <div className="section-heading">
           <div>

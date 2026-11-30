@@ -1,21 +1,33 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { useApp } from '../context/AppContext.jsx';
-import { categoryKey, displayDate, filterEvents } from '../lib/events.js';
-import { eventHasStarted } from '../lib/model.js';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { categoryKey, displayDate } from '../lib/events.js';
+import { useClubView } from '../lib/useClubView.js';
+import ClubManagement from '../components/ClubManagement.jsx';
+import ClubViewStatus from '../components/ClubViewStatus.jsx';
 import EventCard, { EventArtwork } from '../components/EventCard.jsx';
 import Icon from '../components/Icon.jsx';
 
 export default function Home() {
-  const { events, clubs } = useApp();
+  const { data, error, reload } = useClubView();
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const [query, setQuery] = useState('');
-  const weekEvents = filterEvents(events, { period: 'week' });
-  const now = new Date();
-  const featured = filterEvents(events).find((event) => !eventHasStarted(event, now));
-  const featuredClub = clubs.find((c) => c.id === featured?.clubId);
+  const ready = Boolean(data);
+  useEffect(() => {
+    if (!ready) return;
+    document.title = 'Good company. Great experiences. | Campus';
+    // The shared layout may have followed the anchor before the API supplied the section.
+    if (hash === '#clubs') document.getElementById('clubs')?.scrollIntoView();
+  }, [ready, hash]);
+  if (!data) return <ClubViewStatus error={error} reload={reload} />;
+  const { clubs, events, weekly: weekEvents } = data;
+  const now = Date.now();
+  const featured = events.find((event) => Date.parse(event.startsAt) > now);
+  const clubsById = new Map(clubs.map((club) => [club.id, club]));
+  const featuredClub = clubsById.get(featured?.clubId);
   return (
     <>
+      {error && <ClubViewStatus error={error} reload={reload} />}
       <section className="campus-container hero grid items-center gap-10 pt-[38px] pb-[55px] md:pt-[72px] md:pb-[84px] lg:grid-cols-[1.1fr_1fr]">
         <div>
           <p className="eyebrow">
@@ -78,7 +90,7 @@ export default function Home() {
             <EventArtwork event={featured} className="h-[220px] wide:h-[225px]" />
             <div className="hero-feature-bottom">
               <div>
-                <p>{featuredClub.name}</p>
+                <p>{featuredClub?.name}</p>
                 <h2>{featured.title}</h2>
               </div>
               <span className="feature-date">
@@ -123,11 +135,7 @@ export default function Home() {
         {weekEvents.length ? (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {weekEvents.slice(0, 3).map((event) => (
-              <EventCard
-                key={event.id}
-                event={event}
-                club={clubs.find((c) => c.id === event.clubId)}
-              />
+              <EventCard key={event.id} event={event} club={clubsById.get(event.clubId)} />
             ))}
           </div>
         ) : (
@@ -149,6 +157,8 @@ export default function Home() {
           </div>
           <span className="muted hidden md:inline">Different interests. Shared experiences.</span>
         </div>
+        <ClubManagement />
+        {!clubs.length && <p className="empty-state">No clubs have been created yet.</p>}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {clubs.map((club) => (
             <Link to={`/clubs/${club.id}`} className="club-tile club-tile-layout" key={club.id}>

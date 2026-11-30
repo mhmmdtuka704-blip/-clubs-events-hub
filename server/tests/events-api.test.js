@@ -172,6 +172,74 @@ test(
       },
     );
 
+    await t.test(
+      'RSVP admission serializes the final seat and keeps reservations private',
+      async () => {
+        const id = 'web-workshop';
+        const eventPath = '/events/' + id;
+        const joinPath = eventPath + '/rsvps';
+        const ownList = '/users/me/rsvps';
+        for (const [method, path] of [
+          ['GET', ownList],
+          ['POST', joinPath],
+          ['DELETE', joinPath + '/me'],
+        ]) {
+          assert.equal((await call(method, path)).status, 401);
+        }
+        assert.equal(
+          (await call('POST', '/events/missing/rsvps', { token: guest.token })).status,
+          404,
+        );
+        assert.equal(
+          (await call('POST', joinPath, { token: guest.token, body: { userId: alex.user.id } }))
+            .status,
+          400,
+        );
+        await pool.query('UPDATE events SET capacity = 1 WHERE id = $1', [id]);
+        const contenders = [maya, guest];
+        const results = await Promise.all(
+          contenders.map(({ token }) => call('POST', joinPath, { token })),
+        );
+        assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+        const winnerIndex = results.findIndex((r) => r.status === 201);
+        const winner = contenders[winnerIndex];
+        const loser = contenders[1 - winnerIndex];
+        assert.equal(results[1 - winnerIndex].data.error.code, 'EVENT_FULL');
+        const booking = results[winnerIndex].data;
+        assert.deepEqual(booking, { id: booking.id, eventId: id });
+        assert.equal(typeof booking.id, 'string');
+        const duplicate = await call('POST', joinPath, { token: winner.token });
+        assert.equal(duplicate.status, 409);
+        assert.equal(duplicate.data.error.code, 'ALREADY_RSVPED');
+        assert.deepEqual((await call('GET', ownList, { token: loser.token })).data, { items: [] });
+        assert.equal((await call('DELETE', joinPath + '/me', { token: loser.token })).status, 204);
+        assert.deepEqual((await call('GET', ownList, { token: winner.token })).data, {
+          items: [booking],
+        });
+        for (const token of [undefined, loser.token, winner.token]) {
+          const detail = (await call('GET', eventPath, { token })).data;
+          assert.equal(detail.rsvpCount, 1);
+          assert.equal(detail.viewerHasRsvp, token === winner.token);
+          assert.ok(!JSON.stringify(detail).includes(booking.id));
+        }
+        for (let i = 0; i < 2; i++) {
+          assert.deepEqual(await call('DELETE', joinPath + '/me', { token: winner.token }), {
+            status: 204,
+            data: null,
+          });
+        }
+        assert.equal((await call('POST', joinPath, { token: loser.token })).status, 201);
+        await pool.query('UPDATE events SET starts_at = $2 WHERE id = $1', [id, fixedNow]);
+        const started = await call('POST', joinPath, { token: winner.token });
+        assert.equal(started.status, 409);
+        assert.equal(started.data.error.code, 'EVENT_STARTED');
+        const creatorId = (await call('GET', eventPath)).data.creatorId;
+        const creator = [alex, maya].find((account) => account.user.id === creatorId);
+        assert.equal((await call('DELETE', eventPath, { token: creator.token })).status, 204);
+        assert.deepEqual((await call('GET', ownList, { token: loser.token })).data, { items: [] });
+      },
+    );
+
     let createdId;
     await t.test(
       'creates, validates, enforces creator-only edits and honors user/club FKs',
@@ -254,15 +322,6 @@ test(
     await t.test(
       'coordinates RSVP counts, FOR UPDATE row locking and cascade cleanup on delete',
       async () => {
-        // Stand-in matching Bleik's 004_rsvps.sql contract to verify end-to-end DB coordination.
-        await pool.query(`
-        CREATE TABLE rsvps (
-          id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
-          user_id text NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-          event_id text NOT NULL REFERENCES events (id) ON DELETE CASCADE,
-          UNIQUE (user_id, event_id)
-        )
-      `);
         await pool.query('INSERT INTO rsvps (user_id, event_id) VALUES ($1, $2), ($3, $2)', [
           alex.user.id,
           createdId,
