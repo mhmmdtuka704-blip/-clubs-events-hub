@@ -153,6 +153,12 @@ Re-running the seed keeps existing slugs (`web-workshop`, `film-evening`, `sunse
 
 The Render Blueprint at the repository root provisions the Express service and PostgreSQL in the same region. Select the `phase2` branch when connecting the Blueprint. Render supplies `DATABASE_URL` over its private network and generates `JWT_SECRET`. The service applies migrations before listening. `CLIENT_ORIGINS` contains the exact GitHub Pages origin.
 
-After Render reports a healthy service, set the GitHub Pages build variable `VITE_API_URL` to the service's public HTTPS URL ending in `/api`. Verify `/api/health`, `/api/docs/`, and a two-account journey through the published frontend before recording the live links in the README. Keep the Postgres connection URL and signing secret in the hosting settings.
+The GitHub Pages workflow builds from `main` with `VITE_API_URL` set to the [public Render API](https://csc443-async-await-api.onrender.com/api). A GitHub repository variable with that name can override the URL. GitHub Pages serves the frontend over HTTPS, and Express allows browser requests from the Pages origin. Keep the Postgres connection URL and signing secret in the hosting settings.
+
+Run the release check from the repository root. It checks the published bundle, PostgreSQL health, Swagger, creator authorization and RSVP persistence using two temporary accounts.
+
+```sh
+node server/scripts/smoke-release.js https://csc443-async-await-api.onrender.com/api https://mhmmdtuka704-blip.github.io/-clubs-events-hub/
+```
 
 Render's Free Postgres plan expires after 30 days. Move the data to a longer-lived plan if the site needs to remain available past that date.
