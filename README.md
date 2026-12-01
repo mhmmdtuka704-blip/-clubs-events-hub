@@ -6,7 +6,7 @@ Mohammad Touka, Zeid, Mohamad Bleik, and Badih
 
 Clubs & Events Hub is our assigned project topic. Students can discover campus events and RSVP. Event creators can publish, edit, and delete their own events.
 
-[Phase 1 live website](https://mhmmdtuka704-blip.github.io/-clubs-events-hub/) · [GitHub repository](https://github.com/mhmmdtuka704-blip/-clubs-events-hub) · [Phase 2 branch](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/tree/phase2)
+[Phase 2 website](https://mhmmdtuka704-blip.github.io/-clubs-events-hub/) · [API health](https://csc443-async-await-api.onrender.com/api/health) · [Swagger API docs](https://csc443-async-await-api.onrender.com/api/docs/) · [GitHub repository](https://github.com/mhmmdtuka704-blip/-clubs-events-hub)
 
 ## Run locally
 
@@ -17,7 +17,6 @@ npm install --global pnpm@11.25.0
 git clone https://github.com/mhmmdtuka704-blip/-clubs-events-hub.git clubs-events-hub
 cd clubs-events-hub
 pnpm install --frozen-lockfile
-pnpm dev
 ```
 
 Copy `server/.env.example` to `server/.env`, set a local PostgreSQL `DATABASE_URL` and a random `JWT_SECRET`, then run `pnpm db:migrate` and `pnpm dev:api`. In another terminal, run `pnpm dev`. Open the URL Vite prints, usually `http://127.0.0.1:5173/`.
@@ -90,7 +89,7 @@ The table records the team's agreed page ownership. Pull requests document compl
 
 - **Events — Zeid.** Events schema and API, combined filters, event details, and frontend RSVP feedback. [API PR #10](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/10) · [View PR #13](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/13)
 
-- **Foundation and final integration — Mohammad Touka.** Express, PostgreSQL migration runner, Swagger, shared API client, CI, event form and dashboard integration. [Foundation PR #7](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/7)
+- **Foundation, integration and deployment — Mohammad Touka.** Express, PostgreSQL migrations, Swagger, shared API client, event form, dashboard and hosting. [Foundation PR #7](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/7) · [Integration PR #14](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/14) · [Hosting PR #15](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/15) · [Pages and release tests PR #16](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/16)
 
 ## Project notes
 
