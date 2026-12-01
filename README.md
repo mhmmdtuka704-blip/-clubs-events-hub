@@ -2,15 +2,15 @@
 
 **CSC443 · Phase 2 · Team Async Await**
 
-Mohammad Touka, Zeid, Mohamad Bleik, and Badih
+Mohammad El Touka, Zeid Alsarraj, Mohammad Bleik, and Badih El Halabi
 
 Clubs & Events Hub is our assigned project topic. Students can discover campus events and RSVP. Event creators can publish, edit, and delete their own events.
 
-[Phase 2 website](https://mhmmdtuka704-blip.github.io/-clubs-events-hub/) · [API health](https://csc443-async-await-api.onrender.com/api/health) · [Swagger API docs](https://csc443-async-await-api.onrender.com/api/docs/) · [GitHub repository](https://github.com/mhmmdtuka704-blip/-clubs-events-hub)
+[Phase 2 website](https://mhmmdtuka704-blip.github.io/-clubs-events-hub/) · [Live backend health](https://csc443-async-await-api.onrender.com/api/health) · [Swagger API docs](https://csc443-async-await-api.onrender.com/api/docs/) · [OpenAPI JSON](https://csc443-async-await-api.onrender.com/api/openapi.json) · [GitHub repository](https://github.com/mhmmdtuka704-blip/-clubs-events-hub)
 
 ## Run locally
 
-Install Node.js 24 and pnpm 11.25.0. From a terminal, run:
+Install Node.js 24, pnpm 11.25.0 and PostgreSQL. Create an empty local database and a PostgreSQL user that owns it. From a terminal, run:
 
 ```sh
 npm install --global pnpm@11.25.0
@@ -19,10 +19,13 @@ cd clubs-events-hub
 pnpm install --frozen-lockfile
 ```
 
-Copy `server/.env.example` to `server/.env`, set a local PostgreSQL `DATABASE_URL` and a random `JWT_SECRET`, then run `pnpm db:migrate` and `pnpm dev:api`. In another terminal, run `pnpm dev`. Open the URL Vite prints, usually `http://127.0.0.1:5173/`.
+Copy `server/.env.example` to `server/.env`. Set `DATABASE_URL` to your local database connection string and set `JWT_SECRET` to a fresh random value. Generate one with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. The root `.env.example` documents the optional frontend API override. The Vite dev proxy uses the local API by default.
+
+Run `pnpm db:migrate` and `pnpm dev:api` in the first terminal. Run `pnpm dev` from the repository root in a second terminal. Open the URL Vite prints, usually `http://127.0.0.1:5173/`. Swagger runs at `http://127.0.0.1:3001/api/docs/`. Register a local account and create a club before publishing your first event.
 
 ```sh
 pnpm test
+pnpm test:api
 pnpm format:check
 pnpm build
 pnpm preview
@@ -55,7 +58,7 @@ The navigation works across all pages. It has a menu on smaller screens and a li
 | ------ | ------------------------------------------------------ |
 | Clubs  | Club name, profile, and category                       |
 | Events | Date, time, location, capacity, host club, and creator |
-| Users  | Name, email, and demo login details                    |
+| Users  | Name, unique email, and bcrypt password hash           |
 | RSVPs  | The link between a user and an event                   |
 
 Every required view reads or writes the Phase 2 API. Empty databases show empty lists. The setup guide explains how to seed six clubs and nine campus events for registered users. Bookings use the authenticated RSVP endpoints, and the dashboard reads the signed-in user's real event and RSVP records.
@@ -64,22 +67,22 @@ The frontend uses React, React Router, Tailwind CSS, and Vite. Reusable cards, f
 
 ## Screenshots
 
-![Homepage](docs/screenshots/home.png)
+![Live Phase 2 homepage](docs/screenshots/phase2-home.jpg)
 
-![My Events and RSVPs dashboard](docs/screenshots/dashboard.png)
+![Live Phase 2 dashboard showing the host's events](docs/screenshots/phase2-dashboard.jpg)
 
-[Event filters](docs/screenshots/events.png) · [Event details](docs/screenshots/event-details-rsvp.png) · [Club details](docs/screenshots/club.png) · [Event form](docs/screenshots/event-form.png) · [Login](docs/screenshots/login.png) · [Registration validation](docs/screenshots/register-validation.png) · [Mobile layout](docs/screenshots/mobile-home.png)
+[Phase 2 event calendar](docs/screenshots/phase2-calendar.jpg) · [Live Swagger](https://csc443-async-await-api.onrender.com/api/docs/) · [Archived Phase 1 screenshots and tests](docs/TESTING.md)
 
 ## Team responsibilities
 
-Each team member owns two views. Mohammad Touka also coordinates how event and RSVP changes reach the dashboard.
+Each team member owns two views. The table records the work in both phases. The pull requests below show the implementation.
 
-| Team member    | Views                                   | Responsibilities                                                             |
-| -------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
-| Mohammad Touka | Create/Edit Event and My Events & RSVPs | API integration for event creation, edits, deletion, and the real dashboard. |
-| Zeid           | Event List and Event Details            | Events migration, CRUD API, search filters, event views and RSVP controls.   |
-| Mohamad Bleik  | Homepage and Club Details               | Clubs API, RSVP API, home and club API-backed views.                         |
-| Badih          | Login and Register                      | Users migration, bcrypt and JWT API, session UI and account controls.        |
+| Team member       | Phase 1                                                                                                                                                                                                                                                 | Phase 2                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Mohammad El Touka | Event form and dashboard ownership. Added booked-capacity feedback in [#1](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/1) and coordinated the Tailwind refactor in [#6](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/6). | Express foundation, migrations, Swagger, API-backed event editor and dashboard, CI and deployment. |
+| Zeid Alsarraj     | Event List and Event Details ownership. Improved multi-word search in [#3](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/3).                                                                                                              | Events migration, CRUD API, combined filters and API-backed event views.                           |
+| Mohammad Bleik    | Homepage and Club Details ownership. Corrected upcoming event selection and ordering in [#2](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/2).                                                                                            | Clubs API, RSVP transactions, and API-backed Home and Club Details.                                |
+| Badih El Halabi   | Login and Register ownership. Fixed password visibility on registration in [#4](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/4).                                                                                                         | Users migration, bcrypt and JWT API, session handling and account controls.                        |
 
 The table records the team's agreed page ownership. Pull requests document completed changes.
 
@@ -94,3 +97,43 @@ The table records the team's agreed page ownership. Pull requests document compl
 ## Project notes
 
 [Response to Phase 1 feedback](docs/FEEDBACK.md) · [Phase 1 verification record](docs/TESTING.md) · [Phase 2 setup and API contract](docs/phase2-contract.md) · [Submission links](docs/SUBMISSION.md)
+
+## Technical challenges
+
+- **Concurrent bookings.** RSVP requests and capacity changes lock the same event row. Seat counts and writes stay in one database transaction, and a unique user/event constraint blocks duplicate reservations.
+- **Session restoration and ownership.** Protected views wait for session verification after a reload. The API derives the caller from the JWT and checks ownership before changing events or club profiles.
+- **Separate frontend and API deployments.** GitHub Pages builds with the public API URL, Express allows the exact Pages origin, and Render applies migrations before starting the server. The database connection string and signing secret stay on Render.
+
+## API reference
+
+Paths below start at the live API base `https://csc443-async-await-api.onrender.com/api`. Send JSON for requests with a body. **Bearer** means `Authorization: Bearer <JWT>`. Swagger and the [OpenAPI document](https://csc443-async-await-api.onrender.com/api/openapi.json) include complete schemas, examples, validation errors and status codes. The [API contract](docs/phase2-contract.md) explains setup, seeding, ownership and response conventions.
+
+| Method and path                | Request                                                          | Successful response      | Access                                   |
+| ------------------------------ | ---------------------------------------------------------------- | ------------------------ | ---------------------------------------- |
+| `GET /health`                  | None                                                             | `200 { status }`         | Public                                   |
+| `GET /docs/`                   | None                                                             | `200` Swagger UI         | Public                                   |
+| `GET /openapi.json`            | None                                                             | `200` OpenAPI document   | Public                                   |
+| `POST /auth/register`          | `{ name, email, password, confirmPassword }`                     | `201 { token, user }`    | Public                                   |
+| `POST /auth/login`             | `{ email, password }`                                            | `200 { token, user }`    | Public                                   |
+| `GET /users/me`                | None                                                             | `200 User`               | Bearer                                   |
+| `PATCH /users/me`              | `{ name?, email? }`                                              | `200 User`               | Bearer                                   |
+| `DELETE /users/me`             | `{ password }`                                                   | `204`, no body           | Bearer                                   |
+| `GET /clubs`                   | None                                                             | `200 { items: Club[] }`  | Public                                   |
+| `GET /clubs/{id}`              | Club ID                                                          | `200 Club`               | Public                                   |
+| `POST /clubs`                  | Club fields                                                      | `201 Club`               | Bearer                                   |
+| `PATCH /clubs/{id}`            | Club ID and changed club fields                                  | `200 Club`               | Club owner                               |
+| `DELETE /clubs/{id}`           | Club ID                                                          | `204`, no body           | Club owner                               |
+| `GET /events`                  | Optional query `q`, `club`, `category`, `date`, `period`, `mine` | `200 { items: Event[] }` | Public, Bearer for `mine=true`           |
+| `GET /events/{id}`             | Event ID                                                         | `200 Event`              | Public, optional Bearer for viewer flags |
+| `POST /events`                 | Event fields                                                     | `201 Event`              | Bearer                                   |
+| `PATCH /events/{id}`           | Event ID and changed event fields                                | `200 Event`              | Event creator                            |
+| `DELETE /events/{id}`          | Event ID                                                         | `204`, no body           | Event creator                            |
+| `GET /users/me/rsvps`          | None                                                             | `200 { items: RSVP[] }`  | Bearer                                   |
+| `POST /events/{id}/rsvps`      | Event ID, no body                                                | `201 RSVP`               | Bearer                                   |
+| `DELETE /events/{id}/rsvps/me` | Event ID, no body                                                | `204`, no body           | Bearer, own RSVP                         |
+
+- **User** returns `id`, `name` and `email`. Hashes stay in the database.
+- **Club fields** are `name`, `category`, `initials`, `members`, `tagline`, `description`, `contact` and `founded`. Responses add `id` and `ownerId`.
+- **Event fields** are `title`, `summary`, `description`, `clubId`, `category`, `location`, `date`, `time`, `capacity` and optional `bring`. Responses add `id`, `creatorId`, `startsAt`, `rsvpCount`, `viewerHasRsvp` and `viewerCanManage`.
+- **RSVP** returns `id` and `eventId`. A reservation is a user/event pair. The supported change is to cancel it or book another event.
+- **Errors** return `{ error: { code, message, fields? } }` with the relevant HTTP status.
