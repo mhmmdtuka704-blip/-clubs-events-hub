@@ -18,6 +18,7 @@ export default function Dashboard() {
   const [revision, setRevision] = useState(0);
   const [actionError, setActionError] = useState('');
   const [pendingId, setPendingId] = useState(null);
+  // Cancel stale reads when a mutation triggers a reload or the user leaves the dashboard.
   useEffect(() => {
     if (authStatus === 'loading') return undefined;
     const controller = new AbortController();
@@ -89,6 +90,7 @@ export default function Dashboard() {
       setPendingId(null);
     }
   }
+  // The selected tab and keyboard focus move together for arrow keys, Home, and End.
   function tabKey(event) {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
