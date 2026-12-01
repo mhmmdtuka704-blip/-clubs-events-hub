@@ -34,4 +34,3 @@ No separate Word report is required by the supplied Phase 1 brief.
 - [ ] Deploy the API and PostgreSQL database with a hosting-provider account.
 - [ ] Build and deploy the frontend with `VITE_API_URL` set to that public API URL.
 - [ ] Replace this checklist item with the verified Phase 2 frontend, backend and Swagger URLs before submission.
-

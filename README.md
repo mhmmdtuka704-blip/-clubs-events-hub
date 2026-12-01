@@ -95,4 +95,3 @@ The table records the team's agreed page ownership. Pull requests document compl
 ## Project notes
 
 [Verification record](docs/TESTING.md) · [Phase 2 setup and API contract](docs/phase2-contract.md) · [Submission links](docs/SUBMISSION.md)
-

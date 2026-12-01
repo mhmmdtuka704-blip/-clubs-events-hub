@@ -303,4 +303,3 @@ function EventEditor({ event, clubs, request }) {
     </div>
   );
 }
-

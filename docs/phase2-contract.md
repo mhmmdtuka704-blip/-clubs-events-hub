@@ -152,4 +152,3 @@ Re-running the seed keeps existing slugs (`web-workshop`, `film-evening`, `sunse
 ## Release
 
 All Phase 2 view integrations are on `phase2`. Before submission, deploy the API and PostgreSQL database, set `VITE_API_URL` to the public `/api` URL, rebuild the frontend, and verify live health and Swagger. Then test a two-account journey with real persistence and record the frontend and backend URLs, final screenshots, team contributions and technical challenges in the repository README.
-
