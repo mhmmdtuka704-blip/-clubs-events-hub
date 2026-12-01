@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: csc443-async-await-api
+    runtime: node
+    branch: phase2
+    region: frankfurt
+    plan: free
+    buildCommand: npx --yes pnpm@11.25.0 install --frozen-lockfile --prod
+    startCommand: node server/src/migrate-cli.js && node server/src/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.15.0
+      - key: HOST
+        value: 0.0.0.0
+      - key: CLIENT_ORIGINS
+        value: https://mhmmdtuka704-blip.github.io
+      - key: APP_TIME_ZONE
+        value: Asia/Beirut
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: csc443-async-await-db
+          property: connectionString
+
+databases:
+  - name: csc443-async-await-db
+    databaseName: campus
+    region: frankfurt
+    plan: free
+    ipAllowList: []
