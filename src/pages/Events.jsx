@@ -94,6 +94,9 @@ export default function Events() {
 
   const results = events ?? [];
   const initialLoading = events === null && !error;
+  const filterLabel = 'flex min-w-0 flex-col gap-[7px] text-[10px] font-semibold';
+  const filterControl =
+    'min-h-10 w-full min-w-0 border border-(--line) bg-(--bg) p-2.5 text-xs font-normal text-(--ink)';
 
   return (
     <div className="campus-container page-shell">
@@ -105,23 +108,25 @@ export default function Events() {
         <p>Workshops, conversations and a few good reasons to get out there.</p>
       </div>
 
-      <div className="filter-panel p-[17px] md:p-[22px]">
-        <div className="filter-search">
-          <Icon name="search" />
+      <div className="rounded-[11px] border border-(--line) bg-(--paper) p-[17px] md:p-[22px]">
+        <div className="mb-[17px] flex items-center gap-2.5 border-b border-(--line) pb-[18px]">
+          <Icon name="search" className="text-(--muted)" />
           <label className="sr-only" htmlFor="event-search">
             Search events
           </label>
           <input
             id="event-search"
+            className="w-full min-w-0 border-0 bg-transparent text-sm outline-offset-1"
             placeholder="Search events, interests or places"
             value={filters.q || ''}
             onChange={(e) => updateFilter('q', e.target.value)}
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="field-label">
+          <label className={filterLabel}>
             Club
             <select
+              className={filterControl}
               value={filters.club || ''}
               onChange={(e) => updateFilter('club', e.target.value)}
             >
@@ -133,9 +138,10 @@ export default function Events() {
               ))}
             </select>
           </label>
-          <label className="field-label">
+          <label className={filterLabel}>
             Category
             <select
+              className={filterControl}
               value={filters.category || ''}
               onChange={(e) => updateFilter('category', e.target.value)}
             >
@@ -145,9 +151,10 @@ export default function Events() {
               ))}
             </select>
           </label>
-          <label className="field-label">
+          <label className={filterLabel}>
             When
             <select
+              className={filterControl}
               value={filters.period || ''}
               onChange={(e) => updateFilter('period', e.target.value)}
             >
@@ -156,9 +163,10 @@ export default function Events() {
               <option value="week">This week</option>
             </select>
           </label>
-          <label className="field-label">
+          <label className={filterLabel}>
             Specific date
             <input
+              className={filterControl}
               type="date"
               value={filters.date || ''}
               onChange={(e) => updateFilter('date', e.target.value)}
@@ -167,7 +175,7 @@ export default function Events() {
         </div>
       </div>
 
-      <div className="results-toolbar">
+      <div className="my-[25px] flex items-center justify-between gap-2 text-xs text-(--muted)">
         <p role="status" aria-live="polite">
           {initialLoading ? (
             'Loading campus events…'
@@ -175,7 +183,8 @@ export default function Events() {
             'Unable to load matching events'
           ) : (
             <>
-              <strong>{results.length}</strong> {results.length === 1 ? 'event' : 'events'}{' '}
+              <strong className="font-semibold text-(--ink)">{results.length}</strong>{' '}
+              {results.length === 1 ? 'event' : 'events'}{' '}
               {hasFilters
                 ? `${results.length === 1 ? 'matches' : 'match'} your filters`
                 : 'to explore'}
