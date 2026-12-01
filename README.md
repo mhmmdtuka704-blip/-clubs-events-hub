@@ -1,12 +1,12 @@
 # Clubs & Events Hub
 
-**CSC443 · Phase 1 · Team Async Await**
+**CSC443 · Phase 2 · Team Async Await**
 
 Mohammad Touka, Zeid, Mohamad Bleik, and Badih
 
 Clubs & Events Hub is our assigned project topic. Students can discover campus events and RSVP. Event creators can publish, edit, and delete their own events.
 
-[Live website](https://mhmmdtuka704-blip.github.io/-clubs-events-hub/) · [GitHub repository](https://github.com/mhmmdtuka704-blip/-clubs-events-hub)
+[Phase 2 website](https://mhmmdtuka704-blip.github.io/-clubs-events-hub/) · [API health](https://csc443-async-await-api.onrender.com/api/health) · [Swagger API docs](https://csc443-async-await-api.onrender.com/api/docs/) · [GitHub repository](https://github.com/mhmmdtuka704-blip/-clubs-events-hub)
 
 ## Run locally
 
@@ -17,10 +17,9 @@ npm install --global pnpm@11.25.0
 git clone https://github.com/mhmmdtuka704-blip/-clubs-events-hub.git clubs-events-hub
 cd clubs-events-hub
 pnpm install --frozen-lockfile
-pnpm dev
 ```
 
-Open the URL Vite prints, usually `http://127.0.0.1:5173/`.
+Copy `server/.env.example` to `server/.env`, set a local PostgreSQL `DATABASE_URL` and a random `JWT_SECRET`, then run `pnpm db:migrate` and `pnpm dev:api`. In another terminal, run `pnpm dev`. Open the URL Vite prints, usually `http://127.0.0.1:5173/`.
 
 ```sh
 pnpm test
@@ -33,6 +32,8 @@ The production build is in `dist/`. GitHub Actions runs the format check, tests,
 
 ## What you can do
 
+Phase 2 uses an Express API and PostgreSQL for users, clubs, events and RSVPs. The [Phase 2 setup and API contract](docs/phase2-contract.md) covers local startup, Swagger, migrations, API ownership rules and deployment settings. Open `http://127.0.0.1:3001/api/docs/` after starting the API to use Swagger.
+
 | View              | Route                                  | Features                                                                                        |
 | ----------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Homepage          | `/`                                    | See this week's events and browse clubs.                                                        |
@@ -41,10 +42,10 @@ The production build is in `dist/`. GitHub Actions runs the format check, tests,
 | Club Details      | `/clubs/:clubId`                       | See the club profile and its events.                                                            |
 | Create/Edit Event | `/events/new`, `/events/:eventId/edit` | Create an event or edit one you own. The form checks required fields, date, time, and capacity. |
 | My Events & RSVPs | `/dashboard`                           | See your RSVPs and events. Cancel RSVPs or manage your own events.                              |
-| Login             | `/login`                               | Sign in with a demo or newly registered account.                                                |
-| Register          | `/register`                            | Create a mock account with email and password validation.                                       |
+| Login             | `/login`                               | Sign in with a registered account.                                                              |
+| Register          | `/register`                            | Create an account. The API checks the name, email, and password.                                |
 
-Start on **Log in** and pick Alex or Maya. Both use the demo password `Campus2026!`. They have different events and RSVPs. Try creating an event, finding it in the calendar, and editing or deleting it from **My hub**.
+Start the API and migrate the database before using the app. Register or log in, select **Create a club** on Home, fill in its public profile, and save. Create, edit and delete only events you own. RSVP data, capacities and ownership checks come from PostgreSQL. Owners can edit their clubs and delete clubs without linked events.
 
 The navigation works across all pages. It has a menu on smaller screens and a light/dark switch. Forms have labels and show errors beside the relevant fields. You can use the keyboard to open event notes, switch dashboard tabs, and close the delete dialog.
 
@@ -57,9 +58,7 @@ The navigation works across all pages. It has a menu on smaller screens and a li
 | Users  | Name, email, and demo login details                    |
 | RSVPs  | The link between a user and an event                   |
 
-The demo starts with six clubs, nine events, two users, and two RSVPs. Event dates are set relative to the day you open the app.
-
-React state keeps the pages in sync. Creating or editing an event updates the calendar, club page, and dashboard. Deleting an event also clears its RSVPs. New accounts, events, RSVPs, and sign-in state reset on refresh. The app keeps the theme setting in local storage. Use a sample password if you register.
+Every required view reads or writes the Phase 2 API. Empty databases show empty lists. The setup guide explains how to seed six clubs and nine campus events for registered users. Bookings use the authenticated RSVP endpoints, and the dashboard reads the signed-in user's real event and RSVP records.
 
 The frontend uses React, React Router, Tailwind CSS, and Vite. Reusable cards, fields, and layout components receive data through props. The tests cover rules such as ownership, duplicate RSVPs, capacity, and validation.
 
@@ -75,23 +74,23 @@ The frontend uses React, React Router, Tailwind CSS, and Vite. Reusable cards, f
 
 Each team member owns two views. Mohammad Touka also coordinates how event and RSVP changes reach the dashboard.
 
-| Team member    | Views                                   | Responsibilities                                                                   |
-| -------------- | --------------------------------------- | ---------------------------------------------------------------------------------- |
-| Mohammad Touka | Create/Edit Event and My Events & RSVPs | Event form validation, event management, and keeping the dashboard in sync.        |
-| Zeid           | Event List and Event Details            | Search, filters, event information, and RSVP controls.                             |
-| Mohamad Bleik  | Homepage and Club Details               | This week's events, club profiles, and links from clubs to their events.           |
-| Badih          | Login and Register                      | Mock accounts, form validation, and returning users to the right page after login. |
+| Team member    | Views                                   | Responsibilities                                                             |
+| -------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
+| Mohammad Touka | Create/Edit Event and My Events & RSVPs | API integration for event creation, edits, deletion, and the real dashboard. |
+| Zeid           | Event List and Event Details            | Events migration, CRUD API, search filters, event views and RSVP controls.   |
+| Mohamad Bleik  | Homepage and Club Details               | Clubs API, RSVP API, home and club API-backed views.                         |
+| Badih          | Login and Register                      | Users migration, bcrypt and JWT API, session UI and account controls.        |
 
 The table records the team's agreed page ownership. Pull requests document completed changes.
 
-- **Create/Edit Event and My Events & RSVPs.** The dashboard shows booked places, and the edit form shows the minimum capacity based on current RSVPs. [PR #1](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/1)
+- **Accounts and sessions — Badih.** Users migration, registration, login, JWT session middleware, profile management and the Login/Register views. [API PR #8](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/8) · [UI PR #11](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/11)
 
-- **Homepage and Club Details — Mohamad Bleik.** The homepage features the earliest event that has yet to start. Club pages list upcoming events in chronological order, with matching counts and an empty state. [PR #2](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/2)
+- **Clubs and RSVPs — Mohamad Bleik.** Owner-managed club profiles, RSVP transactions, and API-backed Homepage and Club Details views. [API PR #9](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/9) · [View PR #12](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/12)
 
-- **Event List and Event Details** – Zeid. Updated event search to support multi-word, cross-field matching in any order. [PR #3](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/3)
+- **Events — Zeid.** Events schema and API, combined filters, event details, and frontend RSVP feedback. [API PR #10](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/10) · [View PR #13](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/13)
 
-- **Login and Register** — Badih. Register's Show/Hide button now controls both password fields, while Login still controls its single password field. [PR #4](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/4)
+- **Foundation, integration and deployment — Mohammad Touka.** Express, PostgreSQL migrations, Swagger, shared API client, event form, dashboard and hosting. [Foundation PR #7](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/7) · [Integration PR #14](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/14) · [Hosting PR #15](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/15) · [Pages and release tests PR #16](https://github.com/mhmmdtuka704-blip/-clubs-events-hub/pull/16)
 
 ## Project notes
 
-[Verification record](docs/TESTING.md) · [Requirements map](docs/REQUIREMENTS.md) · [Submission links](docs/SUBMISSION.md)
+[Verification record](docs/TESTING.md) · [Phase 2 setup and API contract](docs/phase2-contract.md) · [Submission links](docs/SUBMISSION.md)

@@ -6,6 +6,7 @@ export default function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel = 'Keep event',
   onConfirm,
   onClose,
 }) {
@@ -42,7 +43,7 @@ export default function ConfirmDialog({
       <p id={descriptionId}>{description}</p>
       <div className="dialog-actions mt-[27px] flex justify-end gap-2.5">
         <button className="button button-outline" onClick={onClose} autoFocus>
-          Keep event
+          {cancelLabel}
         </button>
         <button className="button button-danger" onClick={onConfirm}>
           {confirmLabel}

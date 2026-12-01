@@ -1,6 +1,8 @@
 name: Publish website
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -12,6 +14,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -29,7 +32,14 @@ jobs:
       - name: Build the website
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-        run: pnpm build --base "${PAGES_BASE_PATH}/"
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://csc443-async-await-api.onrender.com/api' }}
+        run: |
+          if [[ ! "${VITE_API_URL}" =~ ^https://[^/]+/api$ ]]; then
+            echo "::error::Set the repository variable VITE_API_URL to the hosted HTTPS API URL ending in /api."
+            exit 1
+          fi
+          curl --fail --silent --show-error --retry 2 --max-time 90 "${VITE_API_URL}/health"
+          pnpm build --base "${PAGES_BASE_PATH}/"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

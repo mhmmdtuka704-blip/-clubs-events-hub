@@ -1,13 +1,29 @@
 import { useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { useApp } from '../context/AppContext.jsx';
-import { DEMO_ACCOUNTS } from '../lib/model.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import { safeReturnTo } from '../lib/navigation.js';
 import FormField, { focusInvalid } from '../components/FormField.jsx';
 import Icon from '../components/Icon.jsx';
 
+// Quick checks that save a round trip. The API repeats and extends every rule (lengths, email
+// format, password strength, bcrypt's 72-byte limit) and its messages are shown the same way.
+function checkBeforeSending(values, register) {
+  const fields = {};
+  if (register && !values.name.trim()) fields.name = 'Enter your name.';
+  if (!values.email.trim()) fields.email = 'Enter your email address.';
+  if (!values.password) fields.password = register ? 'Create a password.' : 'Enter your password.';
+  if (register) {
+    if (!values.confirmPassword) fields.confirmPassword = 'Confirm your password.';
+    else if (values.confirmPassword !== values.password)
+      fields.confirmPassword = 'The passwords do not match.';
+  }
+  return fields;
+}
+
 function AuthForm({ register }) {
-  const { currentUser, execute, notify } = useApp();
+  const { notify } = useApp();
+  const auth = useAuth();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const formRef = useRef(null);
@@ -15,9 +31,10 @@ function AuthForm({ register }) {
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [visiblePassword, setVisiblePassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const returnTo = safeReturnTo(params.get('returnTo'));
   const switchUrl = `/${register ? 'login' : 'register'}?returnTo=${encodeURIComponent(returnTo)}`;
-  if (currentUser) return <Navigate to={returnTo} replace />;
+  if (auth.isAuthenticated) return <Navigate to={returnTo} replace />;
   const field = (name) => ({
     value: values[name],
     onChange: (event) => {
@@ -27,26 +44,45 @@ function AuthForm({ register }) {
     },
     error: errors[name],
   });
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
-    const result = execute(
-      register
-        ? { type: 'REGISTER', values }
-        : { type: 'LOGIN', email: values.email, password: values.password },
-    );
+    // A second Enter press or click while the request is running must not send it again.
+    if (submitting) return;
+    const fields = checkBeforeSending(values, register);
+    if (Object.keys(fields).length) {
+      setErrors(fields);
+      setError('Please check the highlighted fields.');
+      focusInvalid(formRef.current);
+      return;
+    }
+    setSubmitting(true);
+    setError('');
+    const result = await (register ? auth.register(values) : auth.login(values));
     if (!result.ok) {
+      setSubmitting(false);
       setErrors(result.fields || {});
       setError(result.error);
-      focusInvalid(formRef.current);
+      if (result.fields) focusInvalid(formRef.current);
+      // Errors about the whole form (wrong password, server unreachable) return focus to the
+      // password so the user can retype and press Enter again.
+      else requestAnimationFrame(() => formRef.current?.querySelector('#password')?.focus());
       return;
     }
     notify(
       register
         ? 'Your account is ready. Welcome to campus!'
-        : `Welcome back, ${result.value.name.split(' ')[0]}.`,
+        : `Welcome back, ${result.user.name.split(' ')[0]}.`,
     );
     navigate(returnTo, { replace: true });
   }
+  // A stored login is being checked with the API. Showing the form now could send a signed-in
+  // user to the wrong place a moment later.
+  if (auth.isLoading)
+    return (
+      <div className="campus-container py-[60px]" role="status" aria-live="polite">
+        <p className="text-[var(--muted)]">Checking your session…</p>
+      </div>
+    );
   return (
     <div className="campus-container grid items-start gap-10 pt-[30px] pb-[45px] md:pt-[60px] md:pb-[75px] lg:grid-cols-2">
       <section className="auth-story md:pt-6 md:pr-5">
@@ -91,7 +127,12 @@ function AuthForm({ register }) {
             ? 'A few details, and you’re ready to explore.'
             : 'Your events, your clubs and your next connection.'}
         </p>
-        <form ref={formRef} onSubmit={submit} noValidate>
+        <form ref={formRef} onSubmit={submit} noValidate aria-busy={submitting}>
+          {!error && !register && auth.reason === 'expired' && (
+            <div className="form-alert" role="status">
+              Your session has ended. Log in again to continue.
+            </div>
+          )}
           {error && (
             <div className="form-alert" role="alert">
               {error}
@@ -152,42 +193,25 @@ function AuthForm({ register }) {
               {...field('confirmPassword')}
             />
           )}
-          <button className="button w-full auth-submit" type="submit">
-            {register ? 'Create account' : 'Log in'}
-            <Icon name="arrow" size={17} />
+          <button
+            className="button w-full auth-submit aria-disabled:cursor-progress aria-disabled:opacity-70"
+            type="submit"
+            // Not `disabled`: that would drop keyboard focus from the button mid-request.
+            aria-disabled={submitting}
+          >
+            {submitting
+              ? register
+                ? 'Creating account…'
+                : 'Logging in…'
+              : register
+                ? 'Create account'
+                : 'Log in'}
+            {!submitting && <Icon name="arrow" size={17} />}
           </button>
         </form>
         <p className="auth-switch">
           {register ? 'Already part of the community?' : 'New around here?'}{' '}
           <Link to={switchUrl}>{register ? 'Log in' : 'Create an account'}</Link>
-        </p>
-        {!register && (
-          <div className="demo-accounts">
-            <p className="eyebrow">TRY A DEMO ACCOUNT</p>
-            <div className="flex flex-wrap gap-2">
-              {DEMO_ACCOUNTS.map((account) => (
-                <button
-                  key={account.id}
-                  type="button"
-                  className="demo-button"
-                  onClick={() => {
-                    setValues({ ...values, email: account.email, password: account.password });
-                    setError('');
-                    setErrors({});
-                  }}
-                >
-                  Use {account.name.split(' ')[0]}’s account
-                </button>
-              ))}
-            </div>
-            <p>
-              Password for both: <code>Campus2026!</code>
-            </p>
-          </div>
-        )}
-        <p className="demo-notice">
-          Phase 1 demo: accounts and event changes reset on refresh. Use a sample password, not a
-          real one.
         </p>
       </section>
     </div>
