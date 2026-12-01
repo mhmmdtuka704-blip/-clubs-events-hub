@@ -1,6 +1,6 @@
-# Phase 1 submission checklist
+# Submission checklist
 
-## Links for Blackboard
+## Phase 1 links for Blackboard
 
 - Application: https://mhmmdtuka704-blip.github.io/-clubs-events-hub/
 - Public GitHub repository: https://github.com/mhmmdtuka704-blip/-clubs-events-hub
@@ -24,3 +24,14 @@
 To publish future changes, run **Publish website** from the Actions tab.
 
 No separate Word report is required by the supplied Phase 1 brief.
+
+## Phase 2 finalization
+
+- [x] React frontend, Express API, PostgreSQL migrations, JWT authentication, bcrypt password hashing, Swagger and OpenAPI documentation.
+- [x] API-backed user, club, event and RSVP CRUD with server-side ownership checks.
+- [x] Frontend API integration for all eight views, success/error feedback and protected routes.
+- [x] Formatting, frontend tests, API tests, migrations and production build in GitHub Actions with PostgreSQL.
+- [ ] Deploy the API and PostgreSQL database with a hosting-provider account.
+- [ ] Build and deploy the frontend with `VITE_API_URL` set to that public API URL.
+- [ ] Replace this checklist item with the verified Phase 2 frontend, backend and Swagger URLs before submission.
+

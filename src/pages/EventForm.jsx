@@ -1,55 +1,104 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useApp } from '../context/AppContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { categories } from '../data/seed.js';
+import {
+  createEventRecord,
+  isAbortError,
+  readPublicResource,
+  updateEventRecord,
+} from '../lib/eventApi.js';
 import { localDate } from '../lib/events.js';
 import FormField, { focusInvalid } from '../components/FormField.jsx';
+import EventViewStatus from '../components/EventViewStatus.jsx';
 import Icon from '../components/Icon.jsx';
 import { NotFound } from './StatusPages.jsx';
 
+const emptyValues = {
+  title: '',
+  summary: '',
+  description: '',
+  clubId: '',
+  category: '',
+  location: '',
+  date: '',
+  time: '',
+  capacity: '30',
+  bring: '',
+};
+
+function eventValues(event) {
+  return {
+    ...event,
+    capacity: String(event.capacity),
+    bring: Array.isArray(event.bring) ? event.bring.join('\n') : '',
+  };
+}
+
 export default function EventForm() {
   const { eventId } = useParams();
-  const { events, currentUser } = useApp();
-  const event = events.find((item) => item.id === eventId);
-  if (eventId && !event) return <NotFound entity="event" />;
-  if (event && event.creatorId !== currentUser.id)
+  const { request, status: authStatus } = useAuth();
+  const [state, setState] = useState(null);
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    if (authStatus === 'loading') return undefined;
+    const controller = new AbortController();
+    const eventRequest = eventId
+      ? readPublicResource(`/events/${encodeURIComponent(eventId)}`, {
+          request,
+          signal: controller.signal,
+        })
+      : Promise.resolve(null);
+    Promise.all([eventRequest, request('/clubs', { signal: controller.signal })])
+      .then(([event, clubs]) => {
+        if (!controller.signal.aborted) setState({ event, clubs: clubs.items, error: null });
+      })
+      .catch((error) => {
+        if (!isAbortError(error, controller.signal)) setState({ event: null, clubs: [], error });
+      });
+    return () => controller.abort();
+  }, [authStatus, eventId, request, revision]);
+
+  if (state?.error?.status === 404 || state?.error?.code === 'EVENT_NOT_FOUND')
+    return <NotFound entity="event" />;
+  if (!state) return <EventViewStatus loadingLabel="Loading event editor…" />;
+  if (state.error)
+    return (
+      <EventViewStatus
+        error={state.error}
+        onRetry={() => setRevision((value) => value + 1)}
+        errorTitle="Event editor could not be loaded"
+      />
+    );
+  if (state.event && !state.event.viewerCanManage) {
     return (
       <div className="campus-container page-shell">
         <div className="empty-state">
           <h1>This event belongs to another creator.</h1>
           <p>You can view the event or create one of your own.</p>
-          <Link className="button" to={`/events/${event.id}`}>
+          <Link className="button" to={`/events/${state.event.id}`}>
             View event
           </Link>
         </div>
       </div>
     );
-  return <EventEditor key={eventId || 'new'} event={event} />;
+  }
+  return (
+    <EventEditor key={eventId || 'new'} event={state.event} clubs={state.clubs} request={request} />
+  );
 }
 
-function EventEditor({ event }) {
-  const { clubs, rsvps, execute, notify } = useApp();
+function EventEditor({ event, clubs, request }) {
+  const { notify } = useApp();
   const navigate = useNavigate();
   const formRef = useRef(null);
-  const [values, setValues] = useState(
-    event
-      ? { ...event, bring: event.bring.join('\n') }
-      : {
-          title: '',
-          summary: '',
-          description: '',
-          clubId: '',
-          category: '',
-          location: '',
-          date: '',
-          time: '',
-          capacity: '30',
-          bring: '',
-        },
-  );
+  const [values, setValues] = useState(event ? eventValues(event) : emptyValues);
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
-  const rsvpCount = event ? rsvps.filter((rsvp) => rsvp.eventId === event.id).length : 0;
+  const [saving, setSaving] = useState(false);
+  const rsvpCount = event?.rsvpCount ?? 0;
   const field = (name) => ({
     value: values[name],
     onChange: (change) => {
@@ -59,21 +108,24 @@ function EventEditor({ event }) {
     },
     error: errors[name],
   });
-  function submit(submitEvent) {
+  async function submit(submitEvent) {
     submitEvent.preventDefault();
-    const result = execute({
-      type: event ? 'UPDATE_EVENT' : 'CREATE_EVENT',
-      eventId: event?.id,
-      values,
-    });
-    if (!result.ok) {
-      setErrors(result.fields || {});
-      setError(result.error);
+    if (saving) return;
+    setSaving(true);
+    setError('');
+    try {
+      const saved = event
+        ? await updateEventRecord(request, event.id, values)
+        : await createEventRecord(request, values);
+      notify(event ? 'Your event has been updated.' : 'Your event is on the campus calendar!');
+      navigate(`/events/${saved.id}`);
+    } catch (problem) {
+      setErrors(problem?.fields ?? {});
+      setError(problem?.message ?? 'Could not save this event right now.');
       focusInvalid(formRef.current);
-      return;
+    } finally {
+      setSaving(false);
     }
-    notify(event ? 'Your event has been updated.' : 'Your event is on the campus calendar!');
-    navigate(`/events/${result.value.id}`);
   }
   return (
     <div className="campus-container page-shell editor-shell">
@@ -215,7 +267,7 @@ function EventEditor({ event }) {
               rows={3}
               maxLength={1700}
               hint="Optional. Add one note per line, up to 10 notes."
-              placeholder="Bring your laptop and charger\nNo experience needed"
+              placeholder={'Bring your laptop and charger\nNo experience needed'}
               {...field('bring')}
             />
           </section>
@@ -226,9 +278,9 @@ function EventEditor({ event }) {
             >
               Cancel
             </Link>
-            <button className="button" type="submit">
-              {event ? 'Save changes' : 'Publish event'}
-              <Icon name="arrow" size={17} />
+            <button className="button" type="submit" disabled={saving}>
+              {saving ? 'Saving…' : event ? 'Save changes' : 'Publish event'}
+              {!saving && <Icon name="arrow" size={17} />}
             </button>
           </div>
         </form>
@@ -251,3 +303,4 @@ function EventEditor({ event }) {
     </div>
   );
 }
+
