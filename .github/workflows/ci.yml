@@ -49,3 +49,19 @@ jobs:
           DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
       - name: Build the production frontend
         run: pnpm build
+        env:
+          VITE_API_URL: http://127.0.0.1:3001/api
+      - name: Smoke-test the built frontend and API with PostgreSQL
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+          JWT_SECRET: github-ci-smoke-test-local-development-only
+          CLIENT_ORIGINS: http://127.0.0.1:4173
+        run: |
+          node server/src/index.js &
+          api_pid=$!
+          pnpm exec vite preview --host 127.0.0.1 --port 4173 --strictPort &
+          frontend_pid=$!
+          trap 'kill "$api_pid" "$frontend_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused http://127.0.0.1:3001/api/health
+          curl --fail --silent --show-error --retry 10 --retry-connrefused http://127.0.0.1:4173/ > /dev/null
+          node server/scripts/smoke-release.js http://127.0.0.1:3001/api http://127.0.0.1:4173/
