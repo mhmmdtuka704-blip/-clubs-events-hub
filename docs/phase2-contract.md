@@ -151,4 +151,8 @@ Re-running the seed keeps existing slugs (`web-workshop`, `film-evening`, `sunse
 
 ## Release
 
-All Phase 2 view integrations are on `phase2`. Before submission, deploy the API and PostgreSQL database, set `VITE_API_URL` to the public `/api` URL, rebuild the frontend, and verify live health and Swagger. Then test a two-account journey with real persistence and record the frontend and backend URLs, final screenshots, team contributions and technical challenges in the repository README.
+The Render Blueprint at the repository root provisions the Express service and PostgreSQL in the same region. Select the `phase2` branch when connecting the Blueprint. Render supplies `DATABASE_URL` over its private network and generates `JWT_SECRET`. The service applies migrations before listening. `CLIENT_ORIGINS` contains the exact GitHub Pages origin.
+
+After Render reports a healthy service, set the GitHub Pages build variable `VITE_API_URL` to the service's public HTTPS URL ending in `/api`. Verify `/api/health`, `/api/docs/`, and a two-account journey through the published frontend before recording the live links in the README. Keep the Postgres connection URL and signing secret in the hosting settings.
+
+Render's Free Postgres plan expires after 30 days. Move the data to a longer-lived plan if the site needs to remain available past that date.
